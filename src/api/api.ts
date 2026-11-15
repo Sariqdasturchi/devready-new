@@ -1,5 +1,9 @@
 import axios, { AxiosError } from "axios";
+<<<<<<< HEAD
 import type { AiHealth,
+=======
+import type { AiHealth, DailyQuestion, HintState, ProgressSummary,
+>>>>>>> fbe233d (yangilandi)
   AdminContest,
   Contest,
   ContestStandings,
@@ -212,6 +216,8 @@ export const taskApi = {
   /** Ochiq: ro'yxatdan o'tmasdan */
   publicList: (track?: string) => data<Task[]>(api.get("/tasks/public", { params: { track } })),
   publicGet: (id: string) => data<UserTask>(api.get(`/tasks/public/${id}`)),
+  /** Ro'yxatdan o'tmaganlar uchun: dastlabki n ta maslahat (XP'ga ta'sir qilmaydi) */
+  publicHints: (id: string, n: number) => data<{ hints: string[]; hintsCount: number }>(api.get(`/tasks/public/${id}/hints`, { params: { n } })),
   stats: () =>
     data<{
       completedTasks: number;
@@ -247,6 +253,8 @@ export const submissionApi = {
   rate: (id: string, rating: "up" | "down") => data<StudentFeedback>(api.post(`/submissions/${id}/rate`, { rating })),
   complain: (id: string, text: string) => data<StudentFeedback>(api.post(`/submissions/${id}/complaint`, { text })),
   reassign: (id: string, mentorId: string) => data<Submission>(api.post(`/submissions/${id}/reassign`, { mentorId })),
+  /** Keyingi maslahatni ochish (har biri XP ni 10% kamaytiradi) */
+  revealHint: (id: string) => data<HintState>(api.post(`/submissions/${id}/hint`)),
   saveDraft: (id: string, code: SandboxCode) => data<{ savedAt: string }>(api.put(`/submissions/${id}/draft`, { code })),
   addDesignImages: (id: string, files: File[]) => {
     const form = new FormData();
@@ -529,3 +537,12 @@ export const blogApi = {
 export const getAllBlogs = () => blogApi.list();
 
 export default api;
+
+// ─── SERIYA, HAFTALIK MAQSAD, KUNLIK SAVOL ────────────────────────────────
+export const progressApi = {
+  summary: () => data<ProgressSummary>(api.get("/progress")),
+  setGoal: (weeklyGoal: number) => data<ProgressSummary>(api.put("/progress/goal", { weeklyGoal })),
+  daily: () => data<{ question: DailyQuestion | null; telegram: boolean; enabled: boolean }>(api.get("/progress/daily")),
+  answer: (choice: number) => data<{ question: DailyQuestion; streak: number; firstAnswer: boolean }>(api.post("/progress/daily/answer", { choice })),
+  setTelegram: (telegram: boolean) => data<{ enabled: boolean }>(api.put("/progress/daily/settings", { telegram })),
+};

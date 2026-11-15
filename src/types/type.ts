@@ -146,6 +146,12 @@ export interface Task {
   sandbox?: TaskSandbox | null;
   /** Sandbox bo'lmagan tasklar: repozitoriy havolasi yoki dizayn (Figma + rasmlar) */
   deliverable?: "repo" | "design";
+  /** Maslahatlar: talabaga faqat ochganlari keladi (admin — hammasi) */
+  hints?: string[];
+  /** Jami maslahatlar soni (talaba uchun) */
+  hintsCount?: number;
+  /** Qisqa nazariya (Markdown) */
+  lesson?: string;
 }
 
 export type SandboxKind = "web" | "code" | "sql" | "config" | "qa";
@@ -252,6 +258,8 @@ type Ref<T> = T | string | null;
 
 export interface Submission {
   _id: string;
+  /** Ochilgan maslahatlar soni (har biri XP ni 10% kamaytiradi) */
+  hintsUsed?: number;
   userId: Ref<Pick<User, "_id" | "fullName" | "phone" | "direction" | "avatar" | "degree">>;
   taskId: Ref<Partial<Task> & { _id: string; title: string }>;
   mentorId?: Ref<Pick<User, "_id" | "fullName" | "direction">>;
@@ -878,4 +886,44 @@ export interface AdminOrg extends OrgBrief {
   createdAt: string;
   members: { userId: string; name: string; phone: string | null; role: OrgRole }[];
   stats: { groups: number; assignments: number; submissions: number; weekSubmissions: number };
+}
+
+/* ───────── Seriya, haftalik maqsad, kunlik savol ───────── */
+
+export interface ProgressSummary {
+  streak: number;
+  bestStreak: number;
+  activeToday: boolean;
+  /** Seriya bor, lekin bugun hali faol emas — kechgacha uzilishi mumkin */
+  atRisk: boolean;
+  last7: { day: string; active: boolean }[];
+  weeklyGoal: number;
+  weekDone: number;
+  weekStart: string;
+  weekLeftDays: number;
+}
+
+export interface DailyQuestion {
+  id: string;
+  day: string;
+  q: string;
+  code: string;
+  lang: string;
+  options: string[];
+  answered: boolean;
+  choice: number | null;
+  correct: boolean | null;
+  correctIndex: number | null;
+  explanation: string;
+  xp: number;
+  xpForCorrect: number;
+  related: { id: string; title: string } | null;
+}
+
+export interface HintState {
+  hints: string[];
+  hintsUsed: number;
+  hintsCount: number;
+  xpFactor: number;
+  maxXp: number;
 }

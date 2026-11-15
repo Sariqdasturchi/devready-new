@@ -20,6 +20,8 @@ type Form = {
   description: string;
   content: string;
   requirements: string[];
+  hints: string[];
+  lesson: string;
   designTemplates: DesignTemplate[];
   exampleLink: string;
   isActive: boolean;
@@ -36,6 +38,8 @@ const EMPTY: Form = {
   description: "",
   content: "",
   requirements: [""],
+  hints: ["", "", ""],
+  lesson: "",
   designTemplates: [],
   exampleLink: "",
   isActive: true,
@@ -72,6 +76,8 @@ export default function SuperadminTasks() {
       description: t.description,
       content: t.content || "",
       requirements: t.requirements?.length ? t.requirements : [""],
+      hints: [0, 1, 2].map((i) => t.hints?.[i] || ""),
+      lesson: t.lesson || "",
       designTemplates: t.designTemplates || [],
       exampleLink: t.exampleLink || "",
       isActive: t.isActive,
@@ -94,6 +100,8 @@ export default function SuperadminTasks() {
       ...form,
       title: form.title.trim(),
       requirements: form.requirements.map((r) => r.trim()).filter(Boolean),
+      hints: form.hints.map((h) => h.trim()).filter(Boolean),
+      lesson: form.lesson.trim(),
       designTemplates: templates.map((t) => ({ title: t.title.trim() || "Shablon", url: t.url.trim() })),
       exampleLink: form.exampleLink.trim() || null,
       sandbox,
@@ -264,6 +272,25 @@ export default function SuperadminTasks() {
               <HiOutlinePlus /> Talab qo'shish
             </Button>
           </div>
+
+          <div className="sm:col-span-2 flex flex-col gap-2">
+            <span className="text-xs font-semibold text-ink-2">Maslahatlar (ko'pi bilan 3 ta, Markdown)</span>
+            <p className="text-[12px] text-muted -mt-1">
+              1-maslahat yo'nalish beradi, 2-si aniqroq, 3-si deyarli yechim. Talaba har birini ochganda XP 10% kamayadi.
+            </p>
+            {form.hints.map((h, i) => (
+              <Textarea
+                key={i}
+                rows={i === 2 ? 5 : 3}
+                value={h}
+                onChange={(e) => set("hints", form.hints.map((x, j) => (j === i ? e.target.value : x)))}
+                placeholder={`${i + 1}-maslahat`}
+              />
+            ))}
+          </div>
+          <Field label="Nazariya (Markdown)" hint="Kod muhitidagi 'Nazariya' tabida: tushuncha, bitta misol, ixtiyoriy video havola" className="sm:col-span-2">
+            <Textarea rows={6} value={form.lesson} onChange={(e) => set("lesson", e.target.value)} />
+          </Field>
 
           <div className="sm:col-span-2 flex flex-col gap-2">
             <span className="text-xs font-semibold text-ink-2">Shablonlar (Figma, maket, fayllar)</span>

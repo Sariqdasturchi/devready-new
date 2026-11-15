@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HiOutlineArrowPath, HiOutlineBeaker, HiOutlineDocumentText, HiOutlinePlay, HiOutlineServerStack } from "react-icons/hi2";
+import { HiOutlineArrowPath, HiOutlinePlay, HiOutlineServerStack } from "react-icons/hi2";
 import type { SandboxCode, UserTask } from "../../types/type";
 import { Button, ConfirmModal, cx } from "../ui";
 import { useToast } from "../ui/toast";
@@ -12,6 +12,7 @@ import { track } from "../../lib/track";
 import { SANDBOX_FILES, SERVER_FILE, type SandboxFiles } from "./runtime";
 import { useSandboxRunner } from "./useSandboxRunner";
 import { FileTabs, PaneSwitch, TaskBrief, WorkspaceHeader } from "./workspaceShared";
+import { LessonView, SideTabs, TaskHints, type SideTab } from "./TaskHelp";
 import { initialCode, useDraft, useRunShortcut, useWorkspaceExit } from "./workspaceState";
 
 type FileKey = keyof SandboxFiles;
@@ -32,7 +33,7 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
   const hasServer = files.server !== undefined;
   const fileList = useMemo(() => (hasServer ? [...SANDBOX_FILES, SERVER_FILE] : SANDBOX_FILES), [hasServer]);
   const [active, setActive] = useState<FileKey>("html");
-  const [side, setSide] = useState<"brief" | "tests">("brief");
+  const [side, setSide] = useState<SideTab>("brief");
   const mobileOnly = task.sandbox?.viewport === "mobile";
   const [device, setDevice] = useState<"desktop" | "mobile">(mobileOnly ? "mobile" : "desktop");
   const [bottom, setBottom] = useState<"console" | "tests">("console");
@@ -78,25 +79,11 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
 
   const brief = (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex gap-1 p-2 border-b border-line">
-        {(["brief", "tests"] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setSide(k)}
-            className={cx(
-              "h-8 px-3 rounded-full text-[13px] font-medium cursor-pointer inline-flex items-center gap-1.5",
-              side === k ? "bg-brand-tint text-brand" : "text-ink-2 hover:bg-mist",
-            )}
-          >
-            {k === "brief" ? <HiOutlineDocumentText size={15} /> : <HiOutlineBeaker size={15} />}
-            {k === "brief" ? "Shartlar" : `Testlar ${results ? `${passed}/${tests.length}` : tests.length}`}
-          </button>
-        ))}
-      </div>
+      <SideTabs task={task} value={side} onChange={setSide} testsLabel={`Testlar ${results ? `${passed}/${tests.length}` : tests.length}`} />
       <div className="flex-1 overflow-y-auto p-5">
         {side === "brief" ? (
           <TaskBrief task={task}>
+            <TaskHints task={task} guest={guest} editable={draft.editable} />
             {hasServer && (
               <div className="flex gap-2.5 rounded-xl bg-mist p-3.5 text-[13px] text-ink-2">
                 <HiOutlineServerStack size={18} className="shrink-0 mt-0.5 text-brand" />
@@ -107,6 +94,8 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
               </div>
             )}
           </TaskBrief>
+        ) : side === "lesson" ? (
+          <LessonView task={task} />
         ) : (
           <div className="flex flex-col gap-3">
             {stale && <p className="text-[12px] text-amber-800 bg-amber-50 rounded-lg px-3 py-2">Kod o'zgardi — natijani yangilash uchun qayta tekshiring.</p>}

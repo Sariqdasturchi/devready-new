@@ -62,7 +62,7 @@ export default function UserDashboard() {
         <StatCard label="Jami XP" value={o.totalScore.toLocaleString()} icon={<HiOutlineSparkles />} tone="warning" hint={`Daraja: ${o.xpLevel}`} />
         <StatCard label="Reyting" value={o.rank ? `#${o.rank}` : "—"} icon={<HiOutlineTrophy />} tone="violet" hint="Umumiy liderboard" />
         <StatCard label="Bajarilgan" value={o.completedTasks} icon={<HiOutlineCheckCircle />} tone="success" hint={`${o.statusCounts.inReview} ta tekshiruvda`} />
-        <StatCard label="Streak" value={`${o.streak} kun`} icon={<HiOutlineFire />} tone="danger" hint="Ketma-ket faol kunlar" />
+        <StatCard label="Streak" value={`${o.streak} kun`} icon={<HiOutlineFire />} tone="danger" hint="Yechim yoki kunlik savol bilan" />
       </div>
 
       <GroupDeadlines />

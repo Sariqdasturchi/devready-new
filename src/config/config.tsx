@@ -7,7 +7,8 @@ import { TfiStatsUp } from "react-icons/tfi";
 export const menuList = [
     { id: 1, name: 'Bosh sahifa', path: '/' },
     { id: 5, name: 'Tasklar', path: '/tasks' },
-    { id: 6, name: 'Musobaqa', path: '/contests' },
+    // Musobaqa vaqtincha menyudan olingan (2026-11, 4 haftalik reja): faol foydalanuvchi ko'paygach qaytariladi.
+    // Sahifa /contests havola orqali ochilaveradi.
     { id: 2, name: 'Narxlar', path: '/pricing' },
     { id: 3, name: "Mentor bo'lish", path: '/mentors' },
     { id: 4, name: 'Blog', path: '/blogs' },

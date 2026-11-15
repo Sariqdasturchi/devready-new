@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HiOutlineArrowPath, HiOutlineBeaker, HiOutlineCommandLine, HiOutlineDocumentText, HiOutlinePlay, HiOutlineTableCells } from "react-icons/hi2";
+import { HiOutlineArrowPath, HiOutlineBeaker, HiOutlineCommandLine, HiOutlinePlay, HiOutlineTableCells } from "react-icons/hi2";
 import type { CodeLanguage, SandboxCode, UserTask } from "../../types/type";
 import { Button, ConfirmModal, cx } from "../ui";
 import { useToast } from "../ui/toast";
@@ -13,6 +13,7 @@ import { warmPython, type RunOutput } from "./runners/host";
 import { runChecks } from "./runChecks";
 import { LANG_LABEL } from "./runners/types";
 import { FileTabs, PaneSwitch, TaskBrief, WorkspaceHeader } from "./workspaceShared";
+import { LessonView, SideTabs, TaskHints, type SideTab } from "./TaskHelp";
 import { initialCode, useDraft, useRunShortcut, useWorkspaceExit } from "./workspaceState";
 
 type OutTab = "tests" | "console" | "table";
@@ -29,7 +30,7 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
   const [code, setCode] = useState<SandboxCode>(() => initialCode(task, guest));
   const files = useMemo(() => codeFiles(sb, code), [sb, code]);
   const [active, setActive] = useState(files[0]?.name || "");
-  const [side, setSide] = useState<"brief" | "tests">("brief");
+  const [side, setSide] = useState<SideTab>("brief");
   const [outTab, setOutTab] = useState<OutTab>("tests");
   const [mobilePane, setMobilePane] = useState<"brief" | "code" | "result">("code");
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -115,27 +116,15 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
 
   const brief = (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex gap-1 p-2 border-b border-line">
-        {(["brief", "tests"] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setSide(k)}
-            className={cx(
-              "h-8 px-3 rounded-full text-[13px] font-medium cursor-pointer inline-flex items-center gap-1.5",
-              side === k ? "bg-brand-tint text-brand" : "text-ink-2 hover:bg-mist",
-            )}
-          >
-            {k === "brief" ? <HiOutlineDocumentText size={15} /> : <HiOutlineBeaker size={15} />}
-            {k === "brief" ? "Shartlar" : `Testlar ${results ? `${passed}/${tests.length}` : tests.length}`}
-          </button>
-        ))}
-      </div>
+      <SideTabs task={task} value={side} onChange={setSide} testsLabel={`Testlar ${results ? `${passed}/${tests.length}` : tests.length}`} />
       <div className="flex-1 overflow-y-auto p-5">
         {side === "brief" ? (
           <TaskBrief task={task}>
+            <TaskHints task={task} guest={guest} editable={draft.editable} />
             <KindHint task={task} />
           </TaskBrief>
+        ) : side === "lesson" ? (
+          <LessonView task={task} />
         ) : (
           <div className="flex flex-col gap-3">
             {stale && <p className="text-[12px] text-amber-800 bg-amber-50 rounded-lg px-3 py-2">Kod o'zgardi — natijani yangilash uchun qayta tekshiring.</p>}
