@@ -71,3 +71,15 @@ export function initials(name?: string) {
 export function localDateKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+/** Taskga ajratilgan vaqt: AI'siz rejimda timeLimit, aks holda estimatedTime (daqiqa) */
+export const taskMinutes = (t: { timeLimit?: number | null; estimatedTime?: number }) => t.timeLimit || t.estimatedTime || 0;
+
+/** Millisekundni qisqa ko'rinishga: "4 daq 20 s", "1 soat 5 daq" */
+export function formatMs(ms?: number) {
+  const s = Math.round(Number(ms || 0) / 1000);
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return s % 60 ? `${m} daq ${s % 60} s` : `${m} daq`;
+  return `${Math.floor(m / 60)} soat ${m % 60} daq`;
+}

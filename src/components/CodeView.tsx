@@ -25,7 +25,7 @@ const TOKEN_COLOR: [RegExp, string][] = [
   [/tok-string|tok-regexp/, "text-[#a5e3a0]"],
   [/tok-number|tok-bool|tok-atom|tok-null/, "text-[#ffc66d]"],
   [/tok-definition|tok-function/, "text-[#8ec5ff]"],
-  [/tok-propertyName|tok-attributeName/, "text-[#c4b5fd]"],
+  [/tok-propertyName|tok-attributeName/, "text-[#93C5FD]"],
   [/tok-typeName|tok-className|tok-tagName/, "text-[#7dd3fc]"],
 ];
 

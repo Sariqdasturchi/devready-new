@@ -6,6 +6,7 @@ import {
   HiOutlineClipboardDocumentList,
   HiOutlineCog6Tooth,
   HiOutlineCreditCard,
+  HiOutlineFire,
   HiOutlineHome,
   HiOutlineSparkles,
   HiOutlineStar,
@@ -17,6 +18,7 @@ import { useOrgMe } from "../../hooks/useOrgMe";
 
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Bosh sahifa", icon: HiOutlineHome, end: true },
+  { to: "/dashboard/challenge", label: "14 kunlik challenge", icon: HiOutlineFire },
   { to: "/dashboard/tasks", label: "Vazifalar", icon: HiOutlineClipboardDocumentList },
   { to: "/dashboard/completed", label: "Natijalarim", icon: HiOutlineCheckCircle },
   { to: "/dashboard/points", label: "Ballarim", icon: HiOutlineStar },

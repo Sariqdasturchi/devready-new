@@ -24,7 +24,7 @@ const formatMinutes = (m?: number) => {
   return r ? `${h} soat ${r} daq` : `${h} soat`;
 };
 
-/** Google/GitHub yoki Telegram orqali kirgan, lekin yo'nalish tanlamagan talaba */
+/** Google yoki Telegram orqali kirgan, lekin yo'nalish tanlamagan talaba */
 const needsOnboarding = () => {
   const u = getStoredUser();
   return Boolean(getToken() && u && u.role === "user" && !u.direction);
@@ -308,7 +308,7 @@ export default function Register() {
     <AuthShell wide>
       <div className="flex items-center gap-1.5 mb-3" aria-hidden>
         {STEPS.map((label, i) => (
-          <div key={label} className={`h-1 flex-1 rounded-full ${step >= i + 1 ? "bg-brand" : "bg-line"}`} />
+          <div key={label} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${step >= i + 1 ? "bg-brand" : "bg-line"}`} />
         ))}
       </div>
 
@@ -327,7 +327,7 @@ export default function Register() {
         <form onSubmit={submitInfo} className="flex flex-col gap-5">
           <div>
             <h1 className="text-[32px] font-extrabold tracking-[-0.035em] leading-tight text-ink">Hisob yarating</h1>
-            <p className="text-[15px] text-ink-2 mt-2 leading-relaxed">Amaliy tasklar orqali real loyihalarga tayyorlaning</p>
+            <p className="text-[15px] text-ink-2 mt-2 leading-relaxed">Texnik suhbatga AI'siz tayyorlaning: task, tushuntirish, baho</p>
           </div>
           <SocialAuth />
           <label className="flex flex-col gap-1.5">

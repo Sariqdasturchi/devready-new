@@ -75,15 +75,15 @@ export function useChartColors() {
   const { theme } = useTheme();
   const dark = theme === "dark";
   return {
-    brand: dark ? "#3d63ff" : "#1f4bff",
-    brandSoft: dark ? "#6c88ff" : "#9db1ff",
-    ink: dark ? "#e8ecf5" : "#0b1020",
+    brand: dark ? "#3b82f6" : "#2563eb",
+    brandSoft: dark ? "#60a5fa" : "#93c5fd",
+    ink: dark ? "#e8ecf5" : "#0a0f1e",
     muted: dark ? "#8791a7" : "#667085",
-    grid: dark ? "#1c2333" : "#eef1f6",
-    cursor: dark ? "rgba(61,99,255,0.12)" : "rgba(31,75,255,0.06)",
+    grid: dark ? "#1a2440" : "#eef2f8",
+    cursor: dark ? "rgba(59,130,246,0.12)" : "rgba(37,99,235,0.06)",
     tooltip: {
-      background: dark ? "#121725" : "#ffffff",
-      border: `1px solid ${dark ? "#252d40" : "#e2e7f0"}`,
+      background: dark ? "#0d1324" : "#ffffff",
+      border: `1px solid ${dark ? "#1f2a44" : "#e3e8f0"}`,
       color: dark ? "#e8ecf5" : "#0b1020",
       borderRadius: 12,
       fontSize: 12,

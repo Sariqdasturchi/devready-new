@@ -82,7 +82,7 @@ export default function Login() {
         <div>
           <h1 className="text-[32px] font-extrabold tracking-[-0.035em] leading-tight text-ink">{step === 1 ? "Tizimga kirish" : "Kodni kiriting"}</h1>
           <p className="text-[15px] text-ink-2 mt-2 leading-relaxed">
-            {step === 1 ? "Google, GitHub yoki telefon raqam orqali — kod Telegram botga keladi" : `+998 ${phone} raqamiga bog'langan Telegramga kod yuborildi`}
+            {step === 1 ? "Google yoki telefon raqam orqali — kod Telegram botga keladi" : `+998 ${phone} raqamiga bog'langan Telegramga kod yuborildi`}
           </p>
         </div>
 

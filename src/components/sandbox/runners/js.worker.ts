@@ -78,9 +78,13 @@ async function runCase(m: Extract<Msg, { op: "case" }>): Promise<RunResult> {
   const title = m.case.title;
   try {
     const compiled = compile(m.code, m.lang);
-    const names = [m.entry, ...m.case.steps.map((s) => s.call || m.entry)];
+    const names = [m.entry, ...m.case.steps.flatMap((s) => (s.run ? s.uses || [m.entry] : [s.call || m.entry]))];
     const get = loadModule(compiled, names);
     for (const step of m.case.steps) {
+      if (step.run) {
+        await runScriptStep(step, get, m.entry);
+        continue;
+      }
       const name = step.call || m.entry;
       const fn = get(name);
       if (typeof fn !== "function") throw new Error(`"${name}" funksiyasi topilmadi. Uni e'lon qiling (function ${name}(...) {...})`);
@@ -101,6 +105,28 @@ async function runCase(m: Extract<Msg, { op: "case" }>): Promise<RunResult> {
     return { title, ok: true, ms: Math.round(performance.now() - t0) };
   } catch (e) {
     return { title, ok: false, error: errMsg(e), ms: Math.round(performance.now() - t0) };
+  }
+}
+
+/** Skript-qadam: talaba kodidagi nomlarni olib, test tanasini ishga tushiradi (closure, this, async, event loop) */
+async function runScriptStep(step: CodeCase["steps"][number], get: (name: string) => unknown, entry: string) {
+  const uses = step.uses?.length ? step.uses : [entry];
+  const values = uses.map((n) => {
+    const v = get(n);
+    if (v === undefined) throw new Error(`"${n}" topilmadi. Uni e'lon qiling (function ${n}(...) {...} yoki const ${n} = ...)`);
+    return v;
+  });
+  const label = step.label || "Tekshiruv";
+  const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let actual: unknown;
+  try {
+    const fn = new AsyncFn(...uses, "assert", "delay", "console", step.run as string);
+    actual = await fn(...values, assert, delay, sandboxConsole);
+  } catch (e) {
+    throw new Error(`${label} — ${errMsg(e)}`, { cause: e });
+  }
+  if (step.expect !== undefined && !matches(step.match, step.expect, actual)) {
+    throw new Error(`${label} → kutilgan ${show(step.expect)}, olindi ${show(actual)}`);
   }
 }
 

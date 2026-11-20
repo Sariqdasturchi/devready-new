@@ -8,14 +8,14 @@ import { clearTryReturn, readTryReturn, takeReturnPath } from "../../lib/track";
 const ERRORS: Record<string, string> = {
   cancelled: "Kirish bekor qilindi. Qaytadan urinib ko'ring yoki telefon raqam bilan kiring.",
   state: "Kirish sahifasi eskirgan yoki boshqa brauzerda ochilgan. Qaytadan urinib ko'ring.",
-  provider: "Google/GitHub bilan bog'lanib bo'lmadi. Bir ozdan keyin qayta urinib ko'ring.",
+  provider: "Google bilan bog'lanib bo'lmadi. Bir ozdan keyin qayta urinib ko'ring.",
   blocked: "Hisobingiz bloklangan. Administrator bilan bog'laning: @devreadyadmin",
-  disabled: "Bu kirish usuli hozircha yoqilmagan. Telefon raqam orqali kiring.",
+  disabled: "Google orqali kirish hozircha sozlanmagan. Telefon raqam orqali kiring.",
   server: "Serverda xatolik yuz berdi. Qaytadan urinib ko'ring.",
 };
 
 /**
- * /auth/callback#code=... — Google/GitHub'dan qaytish.
+ * /auth/callback#code=... — Google'dan qaytish.
  * Bir martalik kod sessiyaga almashtiriladi; yangi foydalanuvchi yo'nalish tanlashga, qolganlar kabinetga o'tadi.
  */
 export default function AuthCallback() {

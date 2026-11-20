@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { HiOutlineTrophy } from "react-icons/hi2";
+import { FaCrown, FaMedal } from "react-icons/fa6";
 import { leaderboardApi } from "../../api/api";
 import { useCachedQuery } from "../../hooks/useCachedQuery";
 import { Avatar, Button, Card, EmptyState, ErrorState, PageHeader, PageLoader, Select, Table, Tabs, cx } from "../../components/ui";
@@ -72,14 +73,35 @@ export default function Leaderboard() {
                 <div
                   key={r.userId}
                   className={cx(
-                    "rounded-[18px] p-5 flex items-center gap-4 border",
-                    first ? "bg-brand border-brand text-white" : "bg-surface border-line text-ink",
+                    "relative overflow-hidden rounded-[22px] p-5 flex items-center gap-4 border lift",
+                    first ? "bg-gradient-to-br from-brand to-brand-800 border-brand text-white" : "bg-surface border-line text-ink shadow-soft",
                     isMe(r) && (first ? "ring-2 ring-brand-300 ring-offset-2 ring-offset-paper" : "ring-2 ring-brand"),
                   )}
                 >
-                  <span className={cx("text-[34px] font-extrabold tracking-tight w-8 tabular-nums", first ? "text-brand-on" : "text-muted")}>{r.rank}</span>
-                  <Avatar name={r.fullName} src={r.avatar} size={44} />
-                  <div className="min-w-0">
+                  {first && <span className="brand-glow glow-pulse pointer-events-none absolute -right-10 -top-16 w-48 h-48 opacity-60 [background:radial-gradient(closest-side,rgba(251,191,36,0.45),transparent)]" aria-hidden />}
+                  <span className={cx("relative text-[34px] font-extrabold tracking-tight w-8 tabular-nums", first ? "text-brand-on" : "text-muted")}>{r.rank}</span>
+                  {/* G'olib — toj, 2–3-o'rin — kumush va bronza medal */}
+                  <span className="relative shrink-0">
+                    {first && (
+                      <FaCrown
+                        className="float absolute -top-[18px] left-1/2 -translate-x-1/2 text-amber-300 drop-shadow-[0_2px_6px_rgba(251,191,36,0.6)]"
+                        size={22}
+                        aria-label="G'olib"
+                      />
+                    )}
+                    <span className={cx("block rounded-full", first ? "ring-[3px] ring-amber-300" : r.rank === 2 ? "ring-[3px] ring-slate-300" : "ring-[3px] ring-orange-300")}>
+                      <Avatar name={r.fullName} src={r.avatar} size={44} />
+                    </span>
+                    {!first && (
+                      <FaMedal className={cx("absolute -bottom-1 -right-1 drop-shadow", r.rank === 2 ? "text-slate-400" : "text-orange-400")} size={16} aria-label={`${r.rank}-o'rin`} />
+                    )}
+                  </span>
+                  <div className="relative min-w-0">
+                    {first && (
+                      <span className="inline-flex items-center gap-1 mb-1 px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 text-[11px] font-bold uppercase tracking-[0.08em]">
+                        <FaCrown size={10} /> G'olib
+                      </span>
+                    )}
                     <p className="text-[15px] font-semibold truncate">
                       {r.fullName} {isMe(r) && <span className={first ? "text-brand-on" : "text-brand"}>(siz)</span>}
                     </p>
@@ -114,7 +136,15 @@ export default function Leaderboard() {
             <Table head={["#", "Talaba", "Daraja", "Tasklar", "XP"]}>
               {rows.map((r) => (
                 <tr key={r.userId} className={cx(isMe(r) ? "bg-brand-tint" : "hover:bg-mist")}>
-                  <td className="px-4 py-3 font-semibold text-muted w-12 tabular-nums">{r.rank}</td>
+                  <td className="px-4 py-3 font-semibold text-muted w-12 tabular-nums">
+                    {r.rank === 1 ? (
+                      <FaCrown className="text-amber-400" size={16} aria-label="1-o'rin" />
+                    ) : r.rank <= 3 ? (
+                      <FaMedal className={r.rank === 2 ? "text-slate-400" : "text-orange-400"} size={15} aria-label={`${r.rank}-o'rin`} />
+                    ) : (
+                      r.rank
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <Avatar name={r.fullName} src={r.avatar} size={30} />

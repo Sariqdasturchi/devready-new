@@ -28,7 +28,8 @@ export function planLines(plan: Plan): PlanLine[] {
     { text: "AI kod tahlili — bir necha daqiqada baho", included: !!plan.aiReviewEnabled },
   ];
   // Task, mentor va AI qatorlari limitlardan yasaladi — admin yozgan shu mavzudagi qatorlar takrorlanmasin
-  const auto = /\btask|mentor|\bAI\b|review|tekshiruv/i;
+  // (faqat avtomatik qatorlarga o'xshashlari: "40 ta task", "Cheksiz task", "Mentor review", "AI kod tahlili" ...)
+  const auto = /^(jami |\d+ kunda )?(\d+ ta task|cheksiz task|\d* ?ta mentor (review|tekshiruvi)|mentor (review|tekshiruvi)|har bir (yechimga|task) mentor|ai (kod tahlili|tekshiruvi)|mentor yoki ai)/i;
   const extra = (plan.features || []).map((t) => t?.trim()).filter((t): t is string => !!t && !auto.test(t));
   return [...lines, ...extra.map((text) => ({ text, included: true }))];
 }

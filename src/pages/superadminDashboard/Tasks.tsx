@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TaskDemoMedia } from "../../components/task/TaskVisual";
 import { HiOutlinePlus, HiOutlineTrash } from "react-icons/hi2";
 import { errorMessage, taskApi } from "../../api/api";
 import { useCachedQuery, invalidateCache } from "../../hooks/useCachedQuery";
@@ -16,6 +17,9 @@ type Form = {
   track: string;
   difficulty: Difficulty;
   estimatedTime: number;
+  /** AI'siz rejim taymeri (daqiqa); 0 — o'chiq */
+  timeLimit: number;
+  allowPaste: boolean;
   xp: number;
   description: string;
   content: string;
@@ -24,6 +28,8 @@ type Form = {
   lesson: string;
   designTemplates: DesignTemplate[];
   exampleLink: string;
+  demoUrl: string;
+  demoCaption: string;
   isActive: boolean;
   deliverable: "repo" | "design";
   sandbox: SandboxForm;
@@ -34,6 +40,8 @@ const EMPTY: Form = {
   track: "Frontend",
   difficulty: "oson",
   estimatedTime: DIFFICULTY.oson.minutes,
+  timeLimit: 0,
+  allowPaste: false,
   xp: 100,
   description: "",
   content: "",
@@ -42,6 +50,8 @@ const EMPTY: Form = {
   lesson: "",
   designTemplates: [],
   exampleLink: "",
+  demoUrl: "",
+  demoCaption: "",
   isActive: true,
   deliverable: "repo",
   sandbox: EMPTY_SANDBOX,
@@ -72,6 +82,8 @@ export default function SuperadminTasks() {
       track: t.track,
       difficulty: t.difficulty,
       estimatedTime: t.estimatedTime,
+      timeLimit: t.timeLimit || 0,
+      allowPaste: !!t.allowPaste,
       xp: t.xp,
       description: t.description,
       content: t.content || "",
@@ -80,6 +92,8 @@ export default function SuperadminTasks() {
       lesson: t.lesson || "",
       designTemplates: t.designTemplates || [],
       exampleLink: t.exampleLink || "",
+      demoUrl: t.demo?.url || "",
+      demoCaption: t.demo?.caption || "",
       isActive: t.isActive,
       deliverable: t.deliverable === "design" ? "design" : "repo",
       sandbox: sandboxToForm(t.sandbox),
@@ -91,7 +105,9 @@ export default function SuperadminTasks() {
     if (form.title.trim().length < 3) return toast.error("Sarlavha kiriting");
     if (!form.description.trim()) return toast.error("Tavsif kiriting");
     if (form.estimatedTime < 5) return toast.error("Vaqt kamida 5 daqiqa");
+    if (form.timeLimit && (form.timeLimit < 5 || form.timeLimit > 240)) return toast.error("AI'siz rejim taymeri 5–240 daqiqa bo'lsin");
     if (form.exampleLink && !isUrl(form.exampleLink)) return toast.error("Namuna havolasi noto'g'ri");
+    if (form.demoUrl.trim() && !isUrl(form.demoUrl.trim())) return toast.error("Natija namunasi (video/GIF) havolasi noto'g'ri");
     const templates = form.designTemplates.filter((t) => t.url.trim());
     if (templates.some((t) => !isUrl(t.url))) return toast.error("Shablon havolalari https:// bilan boshlanishi kerak");
     const sandbox = formToSandbox(form.sandbox);
@@ -104,6 +120,8 @@ export default function SuperadminTasks() {
       lesson: form.lesson.trim(),
       designTemplates: templates.map((t) => ({ title: t.title.trim() || "Shablon", url: t.url.trim() })),
       exampleLink: form.exampleLink.trim() || null,
+      demo: form.demoUrl.trim() ? { url: form.demoUrl.trim(), caption: form.demoCaption.trim() || null } : null,
+      timeLimit: form.timeLimit || null,
       sandbox,
     };
     setSaving(true);
@@ -247,6 +265,16 @@ export default function SuperadminTasks() {
               </button>
             ))}
           </div>
+          <Field
+            label={form.timeLimit ? `AI'siz rejim taymeri: ${formatDuration(form.timeLimit)}` : "AI'siz rejim taymeri"}
+            hint="Daqiqa (5–240). Berilsa: erkin rejim yo'q, vaqt tugasa kod muhitidagi yechim avtomatik AI tekshiruviga yuboriladi. 0 — o'chiq"
+          >
+            <Input type="number" min={0} max={240} value={form.timeLimit} onChange={(e) => set("timeLimit", Math.max(0, Number(e.target.value) || 0))} />
+          </Field>
+          <div className="flex flex-col gap-1.5 justify-center">
+            <Toggle checked={form.allowPaste} onChange={(v) => set("allowPaste", v)} label="Tashqaridan nusxa qo'yishga ruxsat" />
+            <span className="text-[11px] text-muted">O'chiq (standart) — muharrirda paste va drag-drop bloklanadi, urinishlar mentorga ko'rinadi</span>
+          </div>
           <Field label="Qisqa tavsif *" className="sm:col-span-2">
             <Textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} />
           </Field>
@@ -329,6 +357,21 @@ export default function SuperadminTasks() {
           <Field label="Namuna havolasi (ixtiyoriy)" className="sm:col-span-2">
             <Input value={form.exampleLink} onChange={(e) => set("exampleLink", e.target.value)} placeholder="https://..." />
           </Field>
+          <Field label="Natija namunasi — video (mp4/webm, tavsiya) yoki GIF havolasi" className="sm:col-span-2">
+            <Input value={form.demoUrl} onChange={(e) => set("demoUrl", e.target.value)} placeholder="https://res.cloudinary.com/.../card-demo.mp4" />
+          </Field>
+          {form.demoUrl.trim() && (
+            <>
+              <Field label="Namuna izohi (ixtiyoriy)" className="sm:col-span-2">
+                <Input value={form.demoCaption} maxLength={200} onChange={(e) => set("demoCaption", e.target.value)} placeholder="Hover'da karta ko'tariladi, tugma rangi o'zgaradi" />
+              </Field>
+              {isUrl(form.demoUrl.trim()) && (
+                <div className="sm:col-span-2 max-w-md">
+                  <TaskDemoMedia demo={{ url: form.demoUrl.trim(), caption: form.demoCaption.trim() || null }} />
+                </div>
+              )}
+            </>
+          )}
           <div className="sm:col-span-2">
             <Toggle checked={form.isActive} onChange={(v) => set("isActive", v)} label={form.isActive ? "Faol — talabalarga ko'rinadi" : "Nofaol — yashirilgan"} />
           </div>

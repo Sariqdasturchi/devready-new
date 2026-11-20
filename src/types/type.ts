@@ -4,6 +4,7 @@ export type Role = "user" | "mentor" | "superadmin" | "admin";
 
 export type SubmissionStatus =
   | "in_progress"
+  | "explaining"
   | "pending"
   | "ai_checking"
   | "ai_checked"
@@ -132,6 +133,17 @@ export interface Task {
   track: string;
   difficulty: Difficulty;
   estimatedTime: number;
+  /** AI'siz rejim taymeri (daqiqa): doim taymer bilan, vaqt tugasa avtomatik yuboriladi */
+  timeLimit?: number | null;
+  /** true — muharrirga tashqaridan nusxa qo'yishga ruxsat (standart: bloklangan) */
+  allowPaste?: boolean;
+  /** "Kodingni tushuntir" bosqichi (standart: yoqilgan) */
+  explainStep?: boolean;
+  /** Natija namunasi: GIF, video (mp4/webm) yoki rasm — "shu narsani qurasiz" */
+  demo?: TaskDemo | null;
+  /** 14 kunlik challenge: kun raqami va ochilish vaqti */
+  challengeDay?: number | null;
+  unlockDate?: string | null;
   xp: number;
   requirements?: string[];
   exampleLink?: string | null;
@@ -272,6 +284,12 @@ export interface Submission {
   /** Kod muhitida yozilgan yechim */
   code?: SandboxCode | null;
   testResults?: { passed: number; total: number; checkedAt?: string } | null;
+  /** AI'siz yozish signallari (mentor/admin uchun) */
+  signals?: WritingSignals | null;
+  /** "Kodingni tushuntir" bosqichi */
+  explain?: ExplainState | null;
+  /** Vaqt tugaganda avtomatik yuborilgan */
+  autoSubmitted?: boolean;
   /** Dizayn tasklari: yuklangan maket rasmlari */
   designImages?: DesignImage[];
   studentFeedback?: StudentFeedback | null;
@@ -295,6 +313,125 @@ export interface Submission {
   /** AI tekshiruvi urinishlari soni va joriy urinish boshlangan vaqt */
   aiAttempts?: number;
   aiStartedAt?: string | null;
+}
+
+/** Vazifa natijasining namunasi (task kartasida va shartlar ustida ko'rsatiladi) */
+export interface TaskDemo {
+  url: string;
+  kind?: "video" | "gif" | "image";
+  poster?: string | null;
+  caption?: string | null;
+}
+
+/** "Kodingni tushuntir": AI kod asosida 3 ta savol beradi, talaba muharrirsiz javob yozadi, AI tushunish balini qo'yadi */
+export interface ExplainState {
+  state: "generating" | "ready" | "answered" | "graded" | "skipped" | "failed";
+  questions?: { text: string; focus?: string }[];
+  answers?: string[];
+  readyAt?: string;
+  dueAt?: string;
+  answeredAt?: string;
+  understanding?: number;
+  perQuestion?: { score: number; note: string }[];
+  weakPoints?: string[];
+  summary?: string;
+  error?: string;
+  gradedAt?: string;
+}
+
+/* ───────── 14 kunlik AI'siz challenge ───────── */
+
+export interface ChallengeDay {
+  day: number;
+  /** Ochilmagan kun uchun null (sarlavha oldindan ko'rsatilmaydi) */
+  id: string | null;
+  title: string | null;
+  topic: string;
+  unlockDate: string | null;
+  locked: boolean;
+  minutes?: number;
+  my: { status: SubmissionStatus; understanding?: number | null; code?: number | null } | null;
+}
+
+export interface ChallengeMe {
+  joined: boolean;
+  joinedAt: string | null;
+  completed: number;
+  streak: number;
+  avgUnderstanding: number | null;
+  points: number;
+  rank: number | null;
+  surveyDone: boolean;
+}
+
+export interface ChallengeInfo {
+  startAt: string | null;
+  endAt: string | null;
+  totalDays: number;
+  /** 0 — boshlanmagan, totalDays+1 — tugagan */
+  today: number;
+  status: "upcoming" | "running" | "finished";
+  participants: number;
+  waitlist: number;
+  days: ChallengeDay[];
+  me: ChallengeMe | null;
+  serverTime: string;
+}
+
+export interface ChallengeRow {
+  rank: number;
+  userId: string;
+  fullName: string;
+  avatar?: string | null;
+  direction?: string | null;
+  username?: string | null;
+  completed: number;
+  streak: number;
+  avgUnderstanding: number | null;
+  points: number;
+}
+
+export type DecisionLevel = "good" | "medium" | "bad";
+
+export interface ChallengeAdminStats {
+  today: number;
+  totalDays: number;
+  startAt: string | null;
+  joined: number;
+  startedUsers: number;
+  completedAll: number;
+  waitlistCount: number;
+  calendar: { date: string; started: number; finished: number }[];
+  perDay: { day: number; title: string; started: number; finished: number; avgUnderstanding: number | null }[];
+  survey: {
+    total: number;
+    helpful: { yes: number; partly: number; no: number };
+    wouldPay: { yes: number; maybe: number; no: number };
+    avgPrice: number | null;
+    answers: { name: string; helpful: string; wouldPay: string; price: number | null; hardest: string | null; comment: string | null; at: string }[];
+  };
+  decision: {
+    metrics: { key: string; label: string; measures: string; value: string; target: string; level: DecisionLevel }[];
+    verdict: DecisionLevel;
+    text: string;
+  };
+  waitlist: { name: string; contact: string; source: string | null; joined: boolean; at: string }[];
+}
+
+/** Kod yozish jarayoni signallari — brauzerda yig'iladi, faqat ma'lumot uchun */
+export interface WritingSignals {
+  /** Boshqa tab/oynaga o'tishlar soni */
+  tabSwitches: number;
+  /** Sahifadan tashqarida o'tgan vaqt (ms) */
+  awayMs: number;
+  /** Faol yozish davomiyligi (ms) */
+  typingMs: number;
+  keystrokes: number;
+  /** Bloklangan paste / drag-drop urinishlari */
+  pasteBlocked: number;
+  /** Bir martada qo'shilgan katta matn bo'laklari (paste ruxsat etilgan taskda) */
+  largeInserts: number;
+  updatedAt?: string;
 }
 
 /** GET /submissions/ai-health — superadmin diagnostikasi */

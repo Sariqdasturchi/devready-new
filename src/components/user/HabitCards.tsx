@@ -75,7 +75,7 @@ function StreakGoalCard({ progress, onChange }: { progress: ProgressSummary | nu
             )}
             aria-hidden
           >
-            <HiOutlineFire size={28} />
+            <HiOutlineFire size={28} className={p.streak > 0 ? "flicker" : undefined} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[13px] text-muted">Seriya</p>

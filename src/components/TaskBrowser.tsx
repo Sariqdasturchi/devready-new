@@ -2,7 +2,8 @@ import { useState } from "react";
 import { HiOutlineArrowTopRightOnSquare, HiOutlineMagnifyingGlass } from "react-icons/hi2";
 import type { Task } from "../types/type";
 import { DIFFICULTY, TRACKS } from "../lib/constants";
-import { formatDuration } from "../lib/format";
+import { formatDuration, taskMinutes } from "../lib/format";
+import { DifficultyMeter, StackIcon, TaskDemoMedia } from "./task/TaskVisual";
 import { Badge, Card, EmptyState, Input, Modal, Select } from "./ui";
 import { stackLabel, testCount } from "./sandbox/kinds";
 import { TaskRequirements, TaskText } from "./TaskText";
@@ -53,11 +54,12 @@ export function TaskViewModal({ task, onClose }: { task: Task | null; onClose: (
           <Badge>{task.track}</Badge>
           <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${diff.className}`}>{diff.label}</span>
           <Badge tone="warning">{task.xp} XP</Badge>
-          <Badge tone="info">{formatDuration(task.estimatedTime)}</Badge>
+          <Badge tone="info">{formatDuration(taskMinutes(task))}</Badge>
           {task.sandbox?.enabled && <Badge tone="violet">Kod muhiti · {stackLabel(task.sandbox)} · {testCount(task.sandbox)} test</Badge>}
           {!task.sandbox?.enabled && task.deliverable === "design" && <Badge tone="violet">Dizayn · Figma</Badge>}
           {!task.isActive && <Badge tone="danger">Nofaol</Badge>}
         </div>
+        {task.demo?.url && <TaskDemoMedia demo={task.demo} />}
         <TaskText description={task.description} content={task.content} />
         <TaskRequirements items={task.requirements} className="pt-4 border-t border-line" />
         {[...(task.designTemplates || []), ...(task.exampleLink ? [{ title: "Namuna", url: task.exampleLink }] : [])].map((t, i) => (
@@ -71,25 +73,28 @@ export function TaskViewModal({ task, onClose }: { task: Task | null; onClose: (
 }
 
 export function TaskTile({ task, onClick, footer }: { task: Task; onClick: () => void; footer?: React.ReactNode }) {
-  const diff = DIFFICULTY[task.difficulty] || DIFFICULTY.oson;
   return (
-    <Card className="p-5 flex flex-col gap-3 hover:border-line transition-colors">
+    <Card className="group p-5 flex flex-col gap-3 lift">
       <button type="button" onClick={onClick} className="text-left flex flex-col gap-3 cursor-pointer flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <TaskKindTag tags={task.tags} />
-          <Badge>{task.track}</Badge>
-          <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${diff.className}`}>{diff.label}</span>
-          {task.sandbox?.enabled ? <Badge tone="violet">{stackLabel(task.sandbox)}</Badge> : task.deliverable === "design" ? <Badge tone="violet">Dizayn</Badge> : null}
+        {task.demo?.url && <TaskDemoMedia demo={task.demo} compact />}
+        <div className="flex items-start gap-3">
+          <StackIcon task={task} size={40} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted truncate">
+              {task.track}
+              {task.challengeDay ? ` · Challenge ${task.challengeDay}-kun` : ""}
+            </p>
+            <p className="mt-0.5 text-sm font-bold text-ink line-clamp-2 group-hover:text-brand transition-colors">{task.title}</p>
+          </div>
           {!task.isActive && <Badge tone="danger">Nofaol</Badge>}
         </div>
-        <div>
-          <p className="text-sm font-bold text-ink line-clamp-2">{task.title}</p>
-          <p className="text-xs text-muted mt-1 line-clamp-2">{task.description}</p>
+        <p className="text-xs text-muted line-clamp-2">{task.description}</p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
+          <DifficultyMeter difficulty={task.difficulty} />
+          <span>{task.xp} XP</span>
+          <span>{formatDuration(taskMinutes(task))}</span>
+          {task.submissionsCount !== undefined && <span>{task.submissionsCount} urinish, {task.approvedCount} qabul</span>}
         </div>
-        <p className="text-xs text-muted mt-auto">
-          {task.xp} XP · {formatDuration(task.estimatedTime)}
-          {task.submissionsCount !== undefined && ` · ${task.submissionsCount} urinish, ${task.approvedCount} qabul`}
-        </p>
       </button>
       {footer}
     </Card>

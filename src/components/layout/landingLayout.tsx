@@ -4,7 +4,7 @@ import Header from "../header/Header";
 import Footer from "../footer/Footer";
 import { trackVisit } from "../../lib/track";
 
-/** Sahifa almashganda tepaga, "#bo'lim" bo'lsa — o'sha bo'limga */
+/** Sahifa almashganda tepaga silliq, "#bo'lim" bo'lsa — o'sha bo'limga */
 function ScrollManager() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
@@ -15,18 +15,19 @@ function ScrollManager() {
         return;
       }
     }
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, [pathname, hash]);
   return null;
 }
 
 export default function LandingLayout() {
+  const { pathname } = useLocation();
   useEffect(() => trackVisit(), []);
   return (
     <div className="min-h-dvh flex flex-col bg-paper">
       <ScrollManager />
       <Header />
-      <div className="flex-1">
+      <div key={pathname} className="flex-1 page-enter motion-page">
         <Outlet />
       </div>
       <Footer />

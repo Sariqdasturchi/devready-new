@@ -7,6 +7,8 @@ import type { StaffSubmission, TaskSandbox } from "../../types/type";
 import { Alert, Avatar, Badge, Button, ErrorState, Field, Modal, PageLoader, StatusBadge, Textarea } from "../ui";
 import { useToast } from "../ui/toast";
 import ReviewResult from "../user/ReviewResult";
+import ExplainResult from "../user/ExplainResult";
+import WritingSignals from "../review/WritingSignals";
 import { REVIEW_MODE } from "./cells";
 
 const CodeReviewOverlay = lazy(() => import("../sandbox/CodeReviewOverlay"));
@@ -163,6 +165,8 @@ function Body({ submissionId, onClose, onChanged }: { submissionId: string; onCl
             ) : (
               !s.githubUrl && <Alert tone="neutral">Talaba hali kod yozmagan.</Alert>
             )}
+            {s.code && <WritingSignals signals={s.signals} autoSubmitted={s.autoSubmitted} />}
+            {s.explain && <ExplainResult submission={s} />}
             {s.githubUrl && (
               <a href={s.githubUrl} target="_blank" rel="noreferrer" className="p-3 rounded-xl border border-line text-sm text-brand truncate hover:border-brand/40">
                 Yechim: {s.githubUrl}

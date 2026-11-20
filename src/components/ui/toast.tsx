@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { HiOutlineCheckCircle, HiOutlineExclamationTriangle, HiOutlineInformationCircle } from "react-icons/hi2";
 
 type ToastType = "success" | "error" | "info";
-type ToastItem = { id: number; type: ToastType; message: string };
+type ToastItem = { id: number; type: ToastType; message: string; leaving?: boolean };
+
+const TOAST_MS = 4500;
 
 const ToastContext = createContext<{ show: (type: ToastType, message: string) => void } | null>(null);
 
@@ -12,16 +14,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((type: ToastType, message: string) => {
     const id = Date.now() + Math.random();
     setItems((prev) => [...prev.slice(-3), { id, type, message }]);
-    setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), 4500);
+    // Avval chiqish animatsiyasi, keyin ro'yxatdan olib tashlash
+    setTimeout(() => setItems((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t))), TOAST_MS);
+    setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), TOAST_MS + 240);
+  }, []);
+  const dismiss = useCallback((id: number) => {
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), 240);
   }, []);
 
   const value = useMemo(() => ({ show }), [show]);
   const icon = { success: HiOutlineCheckCircle, error: HiOutlineExclamationTriangle, info: HiOutlineInformationCircle };
   const color = {
-    success: "text-brand-300",
+    success: "text-emerald-300",
     error: "text-rose-400",
-    info: "text-white/70",
+    info: "text-brand-300",
   };
+  const bar = { success: "bg-emerald-400", error: "bg-rose-400", info: "bg-brand-400" };
 
   return (
     <ToastContext.Provider value={value}>
@@ -30,9 +39,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => {
           const Icon = icon[t.type];
           return (
-            <div key={t.id} className={`flex items-start gap-3 rounded-2xl bg-night border border-white/10 px-4 py-3.5 shadow-[0_20px_50px_-15px_rgba(11,16,32,0.5)] text-[14px] ${color[t.type]}`}>
-              <Icon size={20} className="shrink-0 mt-0.5" />
+            <div
+              key={t.id}
+              role="status"
+              onClick={() => dismiss(t.id)}
+              className={`relative overflow-hidden flex items-start gap-3 rounded-2xl bg-night border border-white/10 px-4 py-3.5 shadow-[0_20px_50px_-15px_rgba(11,16,32,0.5)] text-[14px] cursor-pointer ${color[t.type]} ${t.leaving ? "toast-out" : "toast-in"}`}
+            >
+              <Icon size={20} className="shrink-0 mt-0.5 pop" />
               <span className="text-white leading-snug">{t.message}</span>
+              <span className={`toast-progress absolute left-0 bottom-0 h-[2px] w-full opacity-70 ${bar[t.type]}`} style={{ animationDuration: `${TOAST_MS}ms` }} aria-hidden />
             </div>
           );
         })}

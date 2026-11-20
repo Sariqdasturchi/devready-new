@@ -13,6 +13,9 @@ const BlogView = lazy(() => import("./pages/landing/BlogView"));
 const NotFound = lazy(() => import("./pages/landing/NotFound"));
 const PublicTasks = lazy(() => import("./pages/landing/Tasks"));
 const Contests = lazy(() => import("./pages/landing/Contests"));
+const ChallengePage = lazy(() => import("./pages/landing/Challenge"));
+const UserChallenge = lazy(() => import("./pages/userDashboard/Challenge"));
+const SuperadminChallenge = lazy(() => import("./pages/superadminDashboard/Challenge"));
 const PublicProfile = lazy(() => import("./pages/landing/PublicProfile"));
 const Join = lazy(() => import("./pages/landing/Join"));
 const TryWorkspace = lazy(() => import("./components/sandbox/TryWorkspace"));
@@ -122,6 +125,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/tasks" element={<PublicTasks />} />
             <Route path="/contests" element={<Contests />} />
+            <Route path="/challenge" element={<ChallengePage />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/mentors" element={<BecomeMentor />} />
             <Route path="/blogs" element={<BlogPage />} />
@@ -148,6 +152,7 @@ export default function App() {
             <Route element={<UserDashboardLayout />}>
               <Route path="/dashboard" element={<Suspense fallback={<PageLoader />}><Dashboard /></Suspense>} />
               <Route path="/dashboard/tasks" element={<Suspense fallback={<PageLoader />}><UserTasks /></Suspense>} />
+              <Route path="/dashboard/challenge" element={<Suspense fallback={<PageLoader />}><UserChallenge /></Suspense>} />
               <Route path="/dashboard/tasks/:id" element={<Suspense fallback={<PageLoader />}><TaskDetails /></Suspense>} />
               <Route path="/dashboard/completed" element={<Suspense fallback={<PageLoader />}><CompletedTasks /></Suspense>} />
               <Route path="/dashboard/points" element={<Suspense fallback={<PageLoader />}><MyPoints /></Suspense>} />
@@ -184,6 +189,7 @@ export default function App() {
               <Route path="/superadmin/dashboard/mentors" element={<Suspense fallback={<PageLoader />}><SuperadminMentors /></Suspense>} />
               <Route path="/superadmin/dashboard/tasks" element={<Suspense fallback={<PageLoader />}><SuperadminTasks /></Suspense>} />
               <Route path="/superadmin/dashboard/funnel" element={<Suspense fallback={<PageLoader />}><SuperadminFunnel /></Suspense>} />
+              <Route path="/superadmin/dashboard/challenge" element={<Suspense fallback={<PageLoader />}><SuperadminChallenge /></Suspense>} />
               <Route path="/superadmin/dashboard/submissions" element={<Suspense fallback={<PageLoader />}><SuperadminSubmissions /></Suspense>} />
               <Route path="/superadmin/dashboard/payments" element={<Suspense fallback={<PageLoader />}><SuperadminPayments /></Suspense>} />
               <Route path="/superadmin/dashboard/payouts" element={<Suspense fallback={<PageLoader />}><SuperadminPayouts /></Suspense>} />

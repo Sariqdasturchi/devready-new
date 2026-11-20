@@ -1,4 +1,5 @@
 import { useState, type RefObject } from "react";
+import { BottomResizable } from "./ResizablePanes";
 import { HiOutlineCheckCircle, HiOutlineComputerDesktop, HiOutlineDevicePhoneMobile, HiOutlineXCircle } from "react-icons/hi2";
 import { cx } from "../ui";
 import type { ConsoleLine, TestResult } from "./runtime";
@@ -32,7 +33,7 @@ export function PreviewFrame({
 
 export function DeviceSwitch({ device, onChange }: { device: "desktop" | "mobile"; onChange: (d: "desktop" | "mobile") => void }) {
   return (
-    <div className="flex gap-0.5 rounded-lg bg-mist p-0.5">
+    <div className="flex gap-0.5 rounded-full bg-mist p-0.5">
       {(["desktop", "mobile"] as const).map((d) => (
         <button
           key={d}
@@ -40,7 +41,7 @@ export function DeviceSwitch({ device, onChange }: { device: "desktop" | "mobile
           onClick={() => onChange(d)}
           aria-label={d === "desktop" ? "Kompyuter" : "Telefon (375px)"}
           aria-pressed={device === d}
-          className={cx("h-7 w-8 inline-flex items-center justify-center rounded-md cursor-pointer", device === d ? "bg-surface text-ink shadow-sm" : "text-muted")}
+          className={cx("h-7 w-8 inline-flex items-center justify-center rounded-full cursor-pointer transition-all duration-200", device === d ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}
         >
           {d === "desktop" ? <HiOutlineComputerDesktop size={16} /> : <HiOutlineDevicePhoneMobile size={16} />}
         </button>
@@ -74,10 +75,10 @@ export function TestList({ tests, results, running, compact }: { tests: { title:
   return (
     <div className="flex flex-col gap-3">
       {results && !compact && (
-        <div className={cx("rounded-xl p-3.5", all ? "bg-emerald-50" : "bg-mist")}>
+        <div key={`${passed}/${tests.length}`} className={cx("rounded-2xl p-3.5 pane-in", all ? "bg-emerald-50" : "bg-mist")}>
           <p className={cx("text-sm font-bold", all ? "text-emerald-700" : "text-ink")}>{all ? "Barcha testlar o'tdi" : `${passed} / ${tests.length} test o'tdi`}</p>
           <div className="mt-2 h-1.5 rounded-full bg-line overflow-hidden">
-            <div className={cx("h-full rounded-full transition-all", all ? "bg-emerald-600" : "bg-brand")} style={{ width: `${(passed / Math.max(1, tests.length)) * 100}%` }} />
+            <div className={cx("h-full rounded-full transition-all fill-in", all ? "bg-emerald-600" : "bg-brand")} style={{ width: `${(passed / Math.max(1, tests.length)) * 100}%` }} />
           </div>
         </div>
       )}
@@ -90,16 +91,20 @@ export function TestList({ tests, results, running, compact }: { tests: { title:
                 <span className="w-[17px] h-[17px] mt-px rounded-full border-2 border-brand/30 border-t-brand animate-spin shrink-0" />
               ) : r ? (
                 r.ok ? (
-                  <HiOutlineCheckCircle className="text-emerald-600 shrink-0" size={18} aria-label="O'tdi" />
+                  <HiOutlineCheckCircle className="text-emerald-600 shrink-0 pop" style={{ animationDelay: `${i * 70}ms` }} size={18} aria-label="O'tdi" />
                 ) : (
-                  <HiOutlineXCircle className="text-rose-600 shrink-0" size={18} aria-label="O'tmadi" />
+                  <HiOutlineXCircle className="text-rose-600 shrink-0 pop" style={{ animationDelay: `${i * 70}ms` }} size={18} aria-label="O'tmadi" />
                 )
               ) : (
                 <span className="w-[17px] h-[17px] mt-px rounded-full border border-line shrink-0" />
               )}
               <span className="min-w-0">
                 <span className={cx(r && !r.ok ? "text-ink" : "text-ink-2")}>{t.title}</span>
-                {r && !r.ok && r.error && <span className="block text-[12px] text-rose-600 mt-0.5 break-words">{r.error}</span>}
+                {r && !r.ok && r.error && (
+                  <span className="block text-[12px] text-rose-600 mt-0.5 break-words pane-in" style={{ animationDelay: `${i * 70 + 80}ms` }}>
+                    {r.error}
+                  </span>
+                )}
               </span>
             </li>
           );
@@ -131,7 +136,7 @@ export function BottomPanel({
   const set = onTab ?? setOwn;
   const passed = results?.filter((r) => r.ok).length ?? 0;
   return (
-    <div className="h-[38%] min-h-32 border-t border-line flex flex-col shrink-0">
+    <BottomResizable storageKey="dr:panes:bottom" defaultPct={38} className="border-t border-line flex flex-col">
       <div className="flex gap-1 px-2 h-10 items-center border-b border-line shrink-0">
         {(["console", "tests"] as const).map((b) => (
           <button
@@ -153,7 +158,7 @@ export function BottomPanel({
           </div>
         )}
       </div>
-    </div>
+    </BottomResizable>
   );
 }
 

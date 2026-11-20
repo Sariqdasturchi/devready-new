@@ -6,12 +6,13 @@ import { TfiStatsUp } from "react-icons/tfi";
 
 export const menuList = [
     { id: 1, name: 'Bosh sahifa', path: '/' },
+    { id: 6, name: 'Challenge', path: '/challenge' },
     { id: 5, name: 'Tasklar', path: '/tasks' },
     // Musobaqa vaqtincha menyudan olingan (2026-11, 4 haftalik reja): faol foydalanuvchi ko'paygach qaytariladi.
     // Sahifa /contests havola orqali ochilaveradi.
     { id: 2, name: 'Narxlar', path: '/pricing' },
     { id: 3, name: "Mentor bo'lish", path: '/mentors' },
-    { id: 4, name: 'Blog', path: '/blogs' },
+    // Blog AI'siz challenge sinovi davomida yashirilgan (2026-11, 6 haftalik reja). Sahifa /blogs havola orqali ochilaveradi.
 ]
 
 export const avatarImgDB = [
@@ -24,9 +25,9 @@ export const servicesDB = [
     { id: 1, title: 'Haqiqiy loyihalar bilan ishlash', desc: "O'quv maketlari emas, balki ishlab chiqarish (production) muhitiga mos arxitekturalar asosida topshiriqlarni bajaring. GitHub bilan to'liq integratsiya.", icon: <AiFillCode className="text-xl md:text-2xl text-blue-600" />, background: 'bg-blue-50 border border-blue-100' },
     { id: 2, title: 'Tezkor Teskari Aloqa (AI)', desc: "Siz yozgan kod avtomatik tahlil qilinadi va bir necha soniya ichida xatolar, xavfsizlik kamchiliklari hamda optimizatsiya sirlari ko'rsatiladi.", icon: <BsLightningChargeFill className="text-xl md:text-2xl text-amber-500" />, background: 'bg-amber-50 border border-amber-100' },
     { id: 3, title: 'Senior Mentorlar Yordami', desc: "Murakkab algoritmlar va qiyin vaziyatlarda ko'p yillik tajribaga ega mentorlarimiz sizga to'g'ri yo'nalish ko'rsatib, kod-revyu o'tkazishadi.", icon: <FaUsers className="text-xl md:text-2xl text-emerald-600" />, background: 'bg-emerald-50 border border-emerald-100' },
-    { id: 4, title: "Karyera o'sishi va Tahlillar", desc: "Batafsil dashboard orqali qaysi texnologiyada kuchli ekanligingiz va qaysi ko'nikmalarni rivojlantirishingiz kerakligini real vaqtda kuzating.", icon: <TfiStatsUp className="text-xl md:text-2xl text-indigo-500" />, background: 'bg-indigo-50 border border-indigo-100' },
+    { id: 4, title: "Karyera o'sishi va Tahlillar", desc: "Batafsil dashboard orqali qaysi texnologiyada kuchli ekanligingiz va qaysi ko'nikmalarni rivojlantirishingiz kerakligini real vaqtda kuzating.", icon: <TfiStatsUp className="text-xl md:text-2xl text-sky-500" />, background: 'bg-sky-50 border border-sky-100' },
     { id: 5, title: "Git Workflows & CI/CD", desc: "Sanoatda ishlatiladigan Pull Request, Code Review va CI/CD jarayonlarini loyihalar davomida amaliy mashq qiling.", icon: <FaGitAlt className="text-xl md:text-2xl text-orange-600" />, background: 'bg-orange-50 border border-orange-100' },
-    { id: 6, title: "Sertifikat va Portfoliolar", desc: "Bitirgan har bir muvaffaqiyatli loyihangiz portfoliongizga qo'shiladi va tasdiqlangan maxsus sertifikat bilan taqdirlanasiz.", icon: <FaAward className="text-xl md:text-2xl text-purple-600" />, background: 'bg-purple-50 border border-purple-100' },
+    { id: 6, title: "Sertifikat va Portfoliolar", desc: "Bitirgan har bir muvaffaqiyatli loyihangiz portfoliongizga qo'shiladi va tasdiqlangan maxsus sertifikat bilan taqdirlanasiz.", icon: <FaAward className="text-xl md:text-2xl text-blue-600" />, background: 'bg-blue-50 border border-blue-100' },
 ];
 
 
@@ -35,20 +36,28 @@ export const servicesDB = [
 // FAQ ma'lumotlari
 export const faqs = [
     {
+        q: "DevReady kurs emasmi?",
+        a: "Yo'q. DevReady — texnik suhbatga tayyorgarlik platformasi. Dars videolari yo'q: suhbatda beriladigan tasklarni AI'siz yechasiz, kodingizni tushuntirasiz va baho olasiz. Kursni tugatgan yoki o'zi o'rganayotgan juniorlar uchun."
+    },
+    {
+        q: "AI'siz rejim nima uchun kerak?",
+        a: "Suhbatda AI bo'lmaydi. Muharrirda tashqaridan nusxa qo'yish (paste) o'chirilgan, vaqt cheklangan, tab almashtirishlar hisobga olinadi. Shunda asoslarni o'zingiz yozib o'zlashtirasiz."
+    },
+    {
+        q: "\"Kodingni tushuntir\" qanday ishlaydi?",
+        a: "Yechimni yuborgach, AI aynan sizning kodingiz bo'yicha 3 ta savol beradi: nega shunday yozdingiz, chekka holatlar, murakkablik. Javoblaringiz uchun alohida tushunish bali qo'yiladi va qayerda zaif ekaningiz ko'rsatiladi."
+    },
+    {
+        q: "Free tarifda nimalar bor?",
+        a: "10 ta suhbat taski, AI tekshiruvi va \"kodingni tushuntir\" bosqichi, 1 ta mentor review. 14 kunlik challenge tasklari limitga kirmaydi. Limit tugagach, davom etish uchun pullik tarifga o'tasiz."
+    },
+    {
         q: "To'lov qanday amalga oshiriladi?",
         a: "Kabinetdagi \"Tarif\" bo'limida tarifni tanlang, ko'rsatilgan kartaga to'lov qiling (Click, Payme yoki bank ilovasi orqali) va chek rasmini yuklang. Chekni @devreadyrobot orqali ham yuborishingiz mumkin. Administrator tasdiqlagach tarif avtomatik faollashadi."
     },
     {
-        q: "Free tarifda nimalar bor?",
-        a: "Ro'yxatdan o'tgan har bir talaba 10 ta amaliy taskni bepul bajarishi mumkin. Har bir yechimni mentor yoki AI tekshiradi. Limit tugagach, davom etish uchun pullik tarifga o'tasiz."
-    },
-    {
-        q: "Task uchun vaqt qanday belgilanadi?",
-        a: "Har bir taskga qiyinlik darajasiga qarab vaqt ajratiladi. \"Boshlash\" tugmasi bosilganda taymer ishga tushadi. Vaqt tugaguncha yechim yuborilmasa, task \"bajarilmagan\" bo'limiga o'tadi — keyin uni qaytadan boshlash mumkin."
-    },
-    {
         q: "Yechimni kim tekshiradi?",
-        a: "Yechimni topshirishda o'z yo'nalishingizdagi mentorlardan birini tanlaysiz — mentor ball va batafsil izoh qoldiradi. GitHub repozitoriyli tasklar uchun tezkor AI tekshiruvini ham tanlash mumkin."
+        a: "Kod yoziladigan tasklarni avval testlar, keyin AI baholaydi. Tarifingizdagi mentor review'lardan foydalanib, o'z yo'nalishingizdagi mentorni ham tanlashingiz mumkin — u ball va jamoadagi hamkasbdek batafsil izoh qoldiradi."
     }
 ];
 

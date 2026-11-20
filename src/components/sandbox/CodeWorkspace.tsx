@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ResizablePanes } from "./ResizablePanes";
 import { HiOutlineArrowPath, HiOutlineBeaker, HiOutlineCommandLine, HiOutlinePlay, HiOutlineTableCells } from "react-icons/hi2";
 import type { CodeLanguage, SandboxCode, UserTask } from "../../types/type";
 import { Button, ConfirmModal, cx } from "../ui";
@@ -14,7 +15,8 @@ import { runChecks } from "./runChecks";
 import { LANG_LABEL } from "./runners/types";
 import { FileTabs, PaneSwitch, TaskBrief, WorkspaceHeader } from "./workspaceShared";
 import { LessonView, SideTabs, TaskHints, type SideTab } from "./TaskHelp";
-import { initialCode, useDraft, useRunShortcut, useWorkspaceExit } from "./workspaceState";
+import { initialCode, useAutoSubmit, useDraft, useRunShortcut, useWorkspaceExit } from "./workspaceState";
+import { useIntegrity } from "./integrity";
 
 type OutTab = "tests" | "console" | "table";
 
@@ -42,12 +44,29 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
   const [progress, setProgress] = useState(0);
   const [pyState, setPyState] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
-  const draft = useDraft(task, code, guest);
-  const { onExpired, onSubmitted } = useWorkspaceExit(task);
+  const integrity = useIntegrity(task, guest);
   const tests = useMemo(() => testTitles(sb), [sb]);
   const results = output?.results || null;
   const passed = results?.filter((r) => r.ok).length ?? 0;
   const stale = !!results && !!tested && !sameCode(tested, code);
+  const fresh = !!results && !stale && !!tested;
+  const draft = useDraft(task, code, guest, () => ({ signals: integrity.snapshot(), testResults: fresh ? { passed, total: tests.length } : null }));
+  const { onExpired, onSubmitted } = useWorkspaceExit(task);
+  // Vaqt tugasa: testlarni (natija eskirgan bo'lsa) qayta ishga tushirib, yechimni avtomatik yuboramiz
+  const { onTimeUp, autoSending } = useAutoSubmit({
+    task,
+    guest,
+    code,
+    signals: integrity.snapshot,
+    testResults: async () => {
+      if (!tests.length) return undefined;
+      if (fresh) return { passed, total: tests.length };
+      const out = await runChecks(sb, code, () => undefined);
+      return out.results.length ? { passed: out.results.filter((r) => r.ok).length, total: out.results.length } : undefined;
+    },
+    onSubmitted,
+    onExpired,
+  });
   const language = (code.language || defaultLanguage(sb)) as CodeLanguage;
 
   // Python tanlansa — muhitni oldindan yuklab qo'yamiz (birinchi marta bir necha soniya)
@@ -181,8 +200,9 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
             file={current.name}
             lang={current.lang}
             value={current.value}
-            readOnly={!draft.editable || !!current.given}
+            readOnly={!draft.editable || !!current.given || autoSending}
             onChange={onEdit}
+            guard={integrity.guard}
           />
         )}
       </div>
@@ -237,7 +257,17 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
 
   return (
     <div className="h-dvh flex flex-col bg-paper text-ink">
-      <WorkspaceHeader guest={guest} task={task} offset={offset} draft={draft} running={running} onRun={run} onSubmit={openSubmit} onExpired={onExpired} />
+      <WorkspaceHeader
+        guest={guest}
+        task={task}
+        offset={offset}
+        draft={draft}
+        running={running}
+        onRun={run}
+        onSubmit={openSubmit}
+        onExpired={onTimeUp}
+        autoSending={autoSending}
+      />
       <PaneSwitch
         panes={[
           { key: "brief", label: "Shartlar" },
@@ -248,11 +278,16 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
         onChange={setMobilePane}
       />
 
-      <div className="flex-1 min-h-0 lg:grid lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.4fr)_minmax(0,1.1fr)]">
-        <section className={cx("h-full min-h-0 bg-surface lg:border-r border-line", mobilePane === "brief" ? "block" : "hidden lg:block")}>{brief}</section>
-        <section className={cx("h-full min-h-0 bg-surface lg:border-r border-line", mobilePane === "code" ? "block" : "hidden lg:block")}>{editor}</section>
-        <section className={cx("h-full min-h-0 bg-surface", mobilePane === "result" ? "block" : "hidden lg:block")}>{resultPane}</section>
-      </div>
+      <ResizablePanes
+        storageKey="dr:panes:code"
+        defaults={[26, 42, 32]}
+        mobileActive={mobilePane}
+        panes={[
+          { key: "brief", label: "Shartlar", node: brief },
+          { key: "code", label: "Kod", node: editor },
+          { key: "result", label: "Natija", node: resultPane },
+        ]}
+      />
 
       <div className="sm:hidden p-2 border-t border-line bg-surface">
         <Button
@@ -276,6 +311,7 @@ export default function CodeWorkspace({ task, offset, guest = false }: { task: U
           onClose={() => setSubmitOpen(false)}
           task={task}
           code={code}
+          signals={integrity.snapshot}
           passed={passed}
           total={tests.length}
           tested={!!results && !stale}

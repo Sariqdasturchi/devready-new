@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { HiOutlineExclamationTriangle } from "react-icons/hi2";
 import { errorCode, errorMessage, mentorApi, submissionApi } from "../../api/api";
-import type { Mentor, SandboxCode, UserTask } from "../../types/type";
+import type { Mentor, SandboxCode, UserTask, WritingSignals } from "../../types/type";
 import { Alert, Button, Field, Modal, PageLoader, Textarea, cx } from "../ui";
 import { useToast } from "../ui/toast";
 import { MentorSelector } from "../user/MentorSelector";
@@ -12,12 +12,15 @@ export default function SubmitModal({
   onClose,
   task,
   code,
+  signals,
   passed,
   total,
   tested,
   onSubmitted,
   onExpired,
 }: {
+  /** AI'siz yozish signallari (yuborish paytidagi holat) */
+  signals?: () => WritingSignals;
   open: boolean;
   onClose: () => void;
   task: UserTask;
@@ -71,11 +74,13 @@ export default function SubmitModal({
       const r = await submissionApi.submit(task.submissionId, {
         code,
         testResults: tested ? { passed, total } : undefined,
+        signals: signals?.(),
         notes: notes.trim() || undefined,
         reviewMethod: fixed ? "ai" : method,
         mentorId: !fixed && method === "mentor" ? mentorId : undefined,
       });
-      toast.success(contest ? "Yechim musobaqaga qabul qilindi" : group ? (r.reviewMethod === "teacher" ? "Yechim o'qituvchiga yuborildi" : "AI tekshiruvi boshlandi") : method === "mentor" ? "Yechim mentorga yuborildi" : "AI tekshiruvi boshlandi");
+      if (r.status === "explaining") toast.success("Yechim qabul qilindi — endi kodingiz bo'yicha 3 ta savolga javob bering");
+      else toast.success(contest ? "Yechim musobaqaga qabul qilindi" : group ? (r.reviewMethod === "teacher" ? "Yechim o'qituvchiga yuborildi" : "AI tekshiruvi boshlandi") : method === "mentor" ? "Yechim mentorga yuborildi" : "AI tekshiruvi boshlandi");
       onSubmitted();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -114,6 +119,13 @@ export default function SubmitModal({
               {total} ta testdan {passed} tasi o'tdi. Yuborishingiz mumkin, lekin o'tmagan testlar bahoga ta'sir qiladi.
             </p>
           </div>
+        )}
+
+        {!contest && task.explainStep !== false && (
+          <p className="rounded-2xl bg-mist px-4 py-3 text-[13px] text-ink-2 leading-relaxed">
+            <b className="text-ink">Keyingi qadam — "Tushuntir":</b> yuborganingizdan keyin AI kodingiz bo'yicha 3 ta savol beradi. Muharrirsiz, o'z so'zlaringiz bilan
+            javob yozasiz — natijada kod bali va tushunish bali chiqadi.
+          </p>
         )}
 
         {group && task.assignment && (

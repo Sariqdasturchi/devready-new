@@ -12,6 +12,8 @@ import { Alert, Avatar, Badge, Button, Field, Modal, StatusBadge, Textarea } fro
 import { useToast } from "../ui/toast";
 import ReviewResult from "../user/ReviewResult";
 import { codeSummary } from "../sandbox/kinds";
+import ExplainResult from "../user/ExplainResult";
+import WritingSignals from "./WritingSignals";
 import { InlineCode } from "../TaskText";
 
 const QUICK = [40, 60, 75, 85, 95];
@@ -164,6 +166,8 @@ function ReviewModalBody({ submission: s, onClose, onReviewed }: { submission: S
                 <span className="text-sm font-semibold text-brand shrink-0">Kodni ochish</span>
               </button>
             )}
+            {s.code && <WritingSignals signals={s.signals} autoSubmitted={s.autoSubmitted} />}
+            {s.explain && <ExplainResult submission={s} />}
             {!!s.designImages?.length && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {s.designImages.map((im) => (

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { submissionApi } from "../../api/api";
-import type { SandboxCode, UserTask } from "../../types/type";
+import { errorCode, errorMessage, submissionApi } from "../../api/api";
+import type { CodeLanguage, SandboxCode, UserTask, WritingSignals } from "../../types/type";
 import { invalidateCache } from "../../hooks/useCachedQuery";
 import { useToast } from "../ui/toast";
 import { normalizeCode, sameCode, starterCode } from "./kinds";
 import { tryDraftKey } from "../../lib/track";
+import { clearSignals } from "./integrity";
 
 /* ───────── Qoralama: shu qurilma (localStorage) + server ───────── */
 
@@ -86,8 +87,18 @@ export function initialCode(t: UserTask, guest = false): SandboxCode {
 
 export type SaveState = "idle" | "saving" | "saved" | "local";
 
-/** Kod o'zgarganda: darhol shu qurilmaga, 4 soniya tinch turgandan keyin serverga saqlaydi */
-export function useDraft(task: UserTask, code: SandboxCode, guest = false) {
+export type DraftExtra = () => { signals?: WritingSignals; testResults?: { passed: number; total: number } | null };
+
+/**
+ * Kod o'zgarganda: darhol shu qurilmaga, 4 soniya tinch turgandan keyin serverga saqlaydi.
+ * `extra` — qoralama bilan birga yuboriladigan signallar va oxirgi test natijasi
+ * (vaqt tugaganda brauzer yopiq bo'lsa, server shu qoralamani o'zi yuboradi).
+ */
+export function useDraft(task: UserTask, code: SandboxCode, guest = false, extra?: DraftExtra) {
+  const extraRef = useRef(extra);
+  useEffect(() => {
+    extraRef.current = extra;
+  }, [extra]);
   const editable = guest || (task.status === "in_progress" && !!task.submissionId);
   const subId = task.submissionId || "";
   const [save, setSave] = useState<SaveState>("idle");
@@ -107,7 +118,7 @@ export function useDraft(task: UserTask, code: SandboxCode, guest = false) {
     const remote = setTimeout(() => {
       setSave("saving");
       submissionApi
-        .saveDraft(subId, code)
+        .saveDraft(subId, code, extraRef.current?.())
         .then(() => {
           serverCopy.current = code;
           setSave("saved");
@@ -139,12 +150,85 @@ export function useWorkspaceExit(task: UserTask) {
     navigate(`/dashboard/tasks/${id}`, { replace: true });
   }, [id, navigate, toast]);
   const onSubmitted = useCallback(() => {
-    if (task.submissionId) clearLocal(task.submissionId);
+    if (task.submissionId) {
+      clearLocal(task.submissionId);
+      clearSignals(task.submissionId);
+    }
     clearTry(id);
     invalidateCache("user:tasks", "user:overview", "user:submissions");
     navigate(`/dashboard/tasks/${id}`, { replace: true });
   }, [id, navigate, task.submissionId]);
   return { onExpired, onSubmitted };
+}
+
+/**
+ * Vaqt tugaganda yechimni avtomatik yuborish (AI tekshiradi). Kod yozilmagan bo'lsa — odatdagidek "vaqt tugadi".
+ * `testResults` — yuborishdan oldin testlarni (iloji bo'lsa) ishga tushirib natija qaytaradi.
+ */
+export function useAutoSubmit({
+  task,
+  guest,
+  code,
+  signals,
+  testResults,
+  onSubmitted,
+  onExpired,
+}: {
+  task: UserTask;
+  guest: boolean;
+  code: SandboxCode;
+  signals: () => WritingSignals;
+  testResults: () => Promise<{ passed: number; total: number } | undefined>;
+  onSubmitted: () => void;
+  onExpired: () => void;
+}) {
+  const toast = useToast();
+  const latest = useRef({ code, signals, testResults });
+  useEffect(() => {
+    latest.current = { code, signals, testResults };
+  }, [code, signals, testResults]);
+  const fired = useRef(false);
+  const [sending, setSending] = useState(false);
+
+  const onTimeUp = useCallback(async () => {
+    if (fired.current) return;
+    fired.current = true;
+    const sb = task.sandbox;
+    const current = latest.current.code;
+    const written = normalizeCode(sb, current) && !sameCode(current, starterCode(sb, current.language as CodeLanguage | undefined));
+    if (guest || !task.submissionId || !written) return onExpired();
+    setSending(true);
+    let results: { passed: number; total: number } | undefined;
+    try {
+      // Testlar uzoq ketsa kutib o'tirmaymiz — grace oynasi 2 daqiqa
+      results = await Promise.race([latest.current.testResults(), new Promise<undefined>((r) => setTimeout(() => r(undefined), 10000))]);
+    } catch {
+      results = undefined;
+    }
+    try {
+      const r = await submissionApi.submit(task.submissionId, {
+        code: current,
+        testResults: results,
+        signals: latest.current.signals(),
+        reviewMethod: "ai",
+        auto: true,
+      });
+      toast.success(r.status === "explaining" ? "Vaqt tugadi — yechim yuborildi. Endi kodingizni tushuntirib bering" : "Vaqt tugadi — yechimingiz avtomatik AI tekshiruviga yuborildi");
+      onSubmitted();
+    } catch (err) {
+      if (errorCode(err) === "AUTO_SUBMITTED") {
+        toast.success("Vaqt tugadi — oxirgi saqlangan yechimingiz avtomatik yuborildi");
+        onSubmitted();
+      } else {
+        toast.error(errorMessage(err, "Yechimni avtomatik yuborib bo'lmadi"));
+        onExpired();
+      }
+    } finally {
+      setSending(false);
+    }
+  }, [task.sandbox, task.submissionId, guest, onExpired, onSubmitted, toast]);
+
+  return { onTimeUp, autoSending: sending };
 }
 
 /** Ctrl/Cmd + Enter — tekshirish */

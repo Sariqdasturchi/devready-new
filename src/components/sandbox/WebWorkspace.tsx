@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ResizablePanes } from "./ResizablePanes";
 import { HiOutlineArrowPath, HiOutlinePlay, HiOutlineServerStack } from "react-icons/hi2";
 import type { SandboxCode, UserTask } from "../../types/type";
-import { Button, ConfirmModal, cx } from "../ui";
+import { Button, ConfirmModal } from "../ui";
 import { useToast } from "../ui/toast";
 import CodeEditor from "./CodeEditor";
 import { starterCode, sameCode } from "./kinds";
@@ -13,7 +14,8 @@ import { SANDBOX_FILES, SERVER_FILE, type SandboxFiles } from "./runtime";
 import { useSandboxRunner } from "./useSandboxRunner";
 import { FileTabs, PaneSwitch, TaskBrief, WorkspaceHeader } from "./workspaceShared";
 import { LessonView, SideTabs, TaskHints, type SideTab } from "./TaskHelp";
-import { initialCode, useDraft, useRunShortcut, useWorkspaceExit } from "./workspaceState";
+import { initialCode, useAutoSubmit, useDraft, useRunShortcut, useWorkspaceExit } from "./workspaceState";
+import { useIntegrity } from "./integrity";
 
 type FileKey = keyof SandboxFiles;
 const toFiles = (c: SandboxCode): SandboxFiles => {
@@ -41,11 +43,25 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
   const [submitOpen, setSubmitOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const draft = useDraft(task, code, guest);
-  const { onExpired, onSubmitted } = useWorkspaceExit(task);
+  const integrity = useIntegrity(task, guest);
   const tests = useMemo(() => task.sandbox?.tests || [], [task]);
   const runner = useSandboxRunner(files, tests);
   const { results, running, passed, setResults } = runner;
+  // Natija joriy kodga tegishlimi (tested — test ishga tushirilgan paytdagi kod)
+  const [tested, setTested] = useState<SandboxCode | null>(null);
+  const fresh = !!results && !!tested && sameCode(tested, code);
+  const draft = useDraft(task, code, guest, () => ({ signals: integrity.snapshot(), testResults: fresh ? { passed, total: tests.length } : null }));
+  const { onExpired, onSubmitted } = useWorkspaceExit(task);
+  // Vaqt tugasa yechim avtomatik yuboriladi (web testlari iframe'da — faqat yangi natija bo'lsa qo'shiladi)
+  const { onTimeUp, autoSending } = useAutoSubmit({
+    task,
+    guest,
+    code,
+    signals: integrity.snapshot,
+    testResults: async () => (fresh && tests.length ? { passed, total: tests.length } : undefined),
+    onSubmitted,
+    onExpired,
+  });
 
   // Test natijalari kelganda
   const lastResults = useRef(results);
@@ -58,7 +74,6 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
   }, [results, toast]);
 
   // Kod o'zgarsa eski natija endi to'g'ri emas
-  const [tested, setTested] = useState<SandboxCode | null>(null);
   const { runTests: run } = runner;
   const runTests = useCallback(() => {
     setTested(code);
@@ -126,8 +141,9 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
           file={meta.key}
           lang={meta.lang}
           value={files[meta.key] || ""}
-          readOnly={!draft.editable}
+          readOnly={!draft.editable || autoSending}
           onChange={(v) => setCode((c) => (c[meta.key] === v ? c : { ...c, [meta.key]: v }))}
+          guard={integrity.guard}
         />
       </div>
     </div>
@@ -146,7 +162,17 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
 
   return (
     <div className="h-dvh flex flex-col bg-paper text-ink">
-      <WorkspaceHeader guest={guest} task={task} offset={offset} draft={draft} running={running} onRun={runTests} onSubmit={openSubmit} onExpired={onExpired} />
+      <WorkspaceHeader
+        guest={guest}
+        task={task}
+        offset={offset}
+        draft={draft}
+        running={running}
+        onRun={runTests}
+        onSubmit={openSubmit}
+        onExpired={onTimeUp}
+        autoSending={autoSending}
+      />
       <PaneSwitch
         panes={[
           { key: "brief", label: "Shartlar" },
@@ -157,11 +183,16 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
         onChange={setMobilePane}
       />
 
-      <div className="flex-1 min-h-0 lg:grid lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.3fr)_minmax(0,1.2fr)]">
-        <section className={cx("h-full min-h-0 bg-surface lg:border-r border-line", mobilePane === "brief" ? "block" : "hidden lg:block")}>{brief}</section>
-        <section className={cx("h-full min-h-0 bg-surface lg:border-r border-line", mobilePane === "code" ? "block" : "hidden lg:block")}>{editor}</section>
-        <section className={cx("h-full min-h-0 bg-surface", mobilePane === "preview" ? "block" : "hidden lg:block")}>{preview}</section>
-      </div>
+      <ResizablePanes
+        storageKey="dr:panes:web"
+        defaults={[26, 40, 34]}
+        mobileActive={mobilePane}
+        panes={[
+          { key: "brief", label: "Shartlar", node: brief },
+          { key: "code", label: "Kod", node: editor },
+          { key: "preview", label: "Natija", node: preview },
+        ]}
+      />
 
       <div className="sm:hidden p-2 border-t border-line bg-surface">
         <Button
@@ -185,6 +216,7 @@ export default function WebWorkspace({ task, offset, guest = false }: { task: Us
           onClose={() => setSubmitOpen(false)}
           task={task}
           code={code}
+          signals={integrity.snapshot}
           passed={passed}
           total={tests.length}
           tested={!!results && !stale}

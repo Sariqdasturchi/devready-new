@@ -1,15 +1,17 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { HiOutlineArrowLeft, HiOutlineEye, HiOutlinePaperAirplane, HiOutlinePlay } from "react-icons/hi2";
+import { HiOutlineArrowLeft, HiOutlineEye, HiOutlineNoSymbol, HiOutlinePaperAirplane, HiOutlinePlay } from "react-icons/hi2";
 import type { UserTask } from "../../types/type";
 import type { SaveState } from "./workspaceState";
 import { DIFFICULTY } from "../../lib/constants";
 import { formatCountdown } from "../../lib/format";
 import { Badge, Button, cx } from "../ui";
+import { useToast } from "../ui/toast";
 import ThemeToggle from "../ThemeToggle";
 import { useCountdown } from "../user/Countdown";
 import { stackLabel } from "./kinds";
 import { TaskRequirements, TaskText } from "../TaskText";
+import { TaskDemoMedia } from "../task/TaskVisual";
 import TaskKindTag from "../TaskKindTag";
 
 /* ───────── Yuqori panel ───────── */
@@ -24,19 +26,24 @@ export function WorkspaceHeader({
   onExpired,
   extra,
   guest,
+  autoSending,
 }: {
   guest?: boolean;
+  /** Vaqt tugadi — yechim avtomatik yuborilmoqda */
+  autoSending?: boolean;
   task: UserTask;
   offset: number;
   draft: { editable: boolean; save: SaveState; label: string };
   running: boolean;
   onRun: () => void;
   onSubmit: () => void;
+  /** Taymer 0 ga yetganda (AI'siz rejimda — avtomatik yuborish) */
   onExpired: () => void;
   extra?: ReactNode;
 }) {
+  const noPaste = !task.allowPaste;
   return (
-    <header className="h-14 shrink-0 border-b border-line bg-surface flex items-center gap-3 px-3 sm:px-4">
+    <header className="h-14 shrink-0 border-b border-line bg-surface flex items-center gap-3 px-3 sm:px-4 pane-in">
       <Link
         to={guest ? "/tasks" : `/dashboard/tasks/${task._id}`}
         className="h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-full text-ink-2 hover:bg-mist"
@@ -49,7 +56,19 @@ export function WorkspaceHeader({
         <p className={cx("hidden sm:block text-[11px] truncate", draft.save === "local" ? "text-amber-700" : "text-muted")}>{draft.label}</p>
       </div>
       {extra}
-      {!guest && draft.editable && task.dueAt && <Timer dueAt={task.dueAt} offset={offset} onEnd={onExpired} />}
+      {noPaste && (
+        <span
+          className="hidden lg:inline-flex h-7 px-2.5 items-center gap-1 rounded-full bg-mist text-[11px] font-medium text-ink-2"
+          title="Bu taskda tashqaridan nusxa qo'yish va sudrab tashlash o'chirilgan. Muharrir ichida nusxa olish mumkin."
+        >
+          <HiOutlineNoSymbol size={13} /> AI'siz rejim
+        </span>
+      )}
+      {autoSending ? (
+        <span className="inline-flex h-9 px-3 items-center rounded-full bg-amber-50 text-amber-800 text-[13px] font-semibold">Avtomatik yuborilmoqda...</span>
+      ) : (
+        !guest && draft.editable && task.dueAt && <Timer dueAt={task.dueAt} offset={offset} onEnd={onExpired} strict={!!task.timeLimit} />
+      )}
       <span className="hidden sm:contents">
         <ThemeToggle />
         <Button variant="secondary" onClick={onRun} loading={running}>
@@ -69,13 +88,23 @@ export function WorkspaceHeader({
   );
 }
 
-function Timer({ dueAt, offset, onEnd }: { dueAt: string; offset: number; onEnd: () => void }) {
+function Timer({ dueAt, offset, onEnd, strict }: { dueAt: string; offset: number; onEnd: () => void; strict?: boolean }) {
+  const toast = useToast();
   const left = useCountdown(dueAt, offset, onEnd);
-  const urgent = left < 15 * 60;
+  const urgent = strict ? left < 3 * 60 : left < 15 * 60;
+  // 1 daqiqa qolganda bir marta ogohlantiramiz
+  const warned = useRef(false);
+  useEffect(() => {
+    if (warned.current || left <= 0 || left > 60) return;
+    warned.current = true;
+    toast.info("1 daqiqa qoldi — vaqt tugaganda yechimingiz avtomatik yuboriladi");
+  }, [left, toast]);
   return (
     <span
       className={cx(
-        "hidden md:inline-flex h-9 px-3 items-center rounded-full font-mono text-[13px] font-semibold",
+        // AI'siz rejimda taymer kichik ekranda ham ko'rinadi
+        strict ? "inline-flex" : "hidden md:inline-flex",
+        "h-9 px-3 items-center rounded-full font-mono text-[13px] font-semibold",
         urgent ? "bg-rose-50 text-rose-600" : "bg-brand-tint text-brand",
       )}
       title="Qolgan vaqt"
@@ -99,6 +128,7 @@ export function TaskBrief({ task, children }: { task: UserTask; children?: React
         <Badge tone="violet">{stackLabel(task.sandbox)}</Badge>
       </div>
       <h1 className="text-lg font-bold text-ink leading-snug">{task.title}</h1>
+      {task.demo?.url && <TaskDemoMedia demo={task.demo} />}
       <TaskText description={task.description} content={task.content} />
       {children}
       {!!task.requirements?.length && (
@@ -124,7 +154,7 @@ export function PaneSwitch<T extends string>({ panes, value, onChange }: { panes
           key={p.key}
           type="button"
           onClick={() => onChange(p.key)}
-          className={cx("flex-1 h-9 rounded-full text-[13px] font-medium cursor-pointer", value === p.key ? "bg-brand text-white" : "text-ink-2 bg-mist")}
+          className={cx("flex-1 h-9 rounded-full text-[13px] font-medium cursor-pointer transition-all duration-300", value === p.key ? "bg-night text-white dark:bg-brand" : "text-ink-2 bg-mist")}
         >
           {p.label}
         </button>
@@ -146,8 +176,8 @@ export function FileTabs({ files, active, onChange }: { files: { name: string; g
           onClick={() => onChange(f.name)}
           title={f.given ? "Platforma bergan fayl — faqat o'qish uchun" : undefined}
           className={cx(
-            "h-8 px-3 rounded-lg text-[13px] font-mono cursor-pointer whitespace-nowrap",
-            active === f.name ? "bg-mist text-ink font-medium" : "text-muted hover:text-ink",
+            "h-8 px-3 rounded-full text-[13px] font-mono cursor-pointer whitespace-nowrap transition-all duration-200",
+            active === f.name ? "bg-mist text-ink font-medium shadow-[inset_0_0_0_1px_var(--color-line)]" : "text-muted hover:text-ink hover:bg-mist/60",
           )}
         >
           {f.name}

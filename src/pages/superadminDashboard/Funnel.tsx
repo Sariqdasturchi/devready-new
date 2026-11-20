@@ -272,7 +272,7 @@ function UtmBuilder() {
       </div>
       <div className="flex items-center gap-2">
         <code className="flex-1 min-w-0 truncate px-3 h-10 leading-10 rounded-xl bg-mist text-[13px] text-ink font-mono">{url}</code>
-        <button type="button" onClick={copy} className="h-10 px-4 rounded-xl bg-brand text-white text-[14px] font-semibold cursor-pointer shrink-0">
+        <button type="button" onClick={copy} className="h-10 px-4 rounded-full bg-brand text-white text-[14px] font-semibold cursor-pointer shrink-0">
           {copied ? "Nusxalandi" : "Nusxalash"}
         </button>
       </div>

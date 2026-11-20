@@ -16,12 +16,14 @@ import {
 import { errorCode, errorMessage, mentorApi, orgApi, submissionApi, taskApi } from "../../api/api";
 import type { DesignImage, Mentor, Submission, UserTask } from "../../types/type";
 import { DIFFICULTY, IN_REVIEW } from "../../lib/constants";
-import { formatCountdown, formatDate, formatDuration } from "../../lib/format";
+import { formatCountdown, formatDate, formatDuration, taskMinutes } from "../../lib/format";
 import { invalidateCache } from "../../hooks/useCachedQuery";
 import { Alert, Badge, Button, Card, ConfirmModal, ErrorState, Field, Input, PageLoader, StatusBadge, Textarea, cx } from "../ui";
 import { useToast } from "../ui/toast";
 import { MentorSelector } from "./MentorSelector";
 import { useCountdown } from "./Countdown";
+import ExplainStep from "./ExplainStep";
+import ExplainResult from "./ExplainResult";
 import ReviewResult from "./ReviewResult";
 import { MentorFeedback, ReassignPanel } from "./MentorFeedback";
 import UpgradeModal from "./UpgradeModal";
@@ -30,6 +32,7 @@ import { hasTryDraft } from "../sandbox/workspaceState";
 import DesignUpload from "./DesignUpload";
 import { TaskRequirements, TaskText } from "../TaskText";
 import TaskKindTag from "../TaskKindTag";
+import { TaskDemoMedia } from "../task/TaskVisual";
 
 const isGitHub = (url: string) => /^https:\/\/github\.com\/[^/]+\/[^/]+/.test(url.trim());
 
@@ -74,6 +77,13 @@ export default function TaskDetails() {
     return () => clearInterval(t);
   }, [task, load]);
 
+  // Tushunish bali hisoblanayotganda natijani yangilab turamiz
+  useEffect(() => {
+    if (task?.submission?.explain?.state !== "answered") return;
+    const t = setInterval(load, 6000);
+    return () => clearInterval(t);
+  }, [task, load]);
+
   const refreshLists = () => invalidateCache("user:tasks", "user:overview", "user:submissions");
 
   // Guruh topshirig'ini qayta boshlash: muddat va tekshiruvni topshiriq belgilaydi
@@ -97,8 +107,10 @@ export default function TaskDetails() {
   const start = async () => {
     setStarting(true);
     try {
-      await submissionApi.start(id, timed);
-      toast.success(timed ? "Task boshlandi. Vaqt ketdi — omad!" : "Task boshlandi. Omad!");
+      // AI'siz rejimdagi task doim taymer bilan
+      const withTimer = timed || !!task?.timeLimit;
+      await submissionApi.start(id, withTimer);
+      toast.success(withTimer ? "Task boshlandi. Vaqt ketdi — omad!" : "Task boshlandi. Omad!");
       refreshLists();
       setConfirmStart(false);
       // Kod muhiti bor taskda to'g'ridan-to'g'ri muharrirga o'tamiz
@@ -139,6 +151,11 @@ export default function TaskDetails() {
               <span className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${diff.className}`}>{diff.label}</span>
               <StatusBadge status={task.status} reviewMethod={task.submission?.reviewMethod} />
               {task.tries > 1 && <Badge tone="neutral">{task.tries}-urinish</Badge>}
+              {task.challengeDay && (
+                <Link to="/dashboard/challenge" className="hover:opacity-80">
+                  <Badge tone="info">Challenge · {task.challengeDay}-kun</Badge>
+                </Link>
+              )}
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight">{task.title}</h1>
             <div className="flex flex-wrap gap-2 mt-4 text-xs">
@@ -146,15 +163,25 @@ export default function TaskDetails() {
                 <HiOutlineSparkles /> {task.xp} XP
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mist text-ink-2">
-                <HiOutlineClock /> Ajratilgan vaqt: {formatDuration(task.estimatedTime)}
+                <HiOutlineClock /> Ajratilgan vaqt: {formatDuration(taskMinutes(task))}
               </span>
             </div>
           </Card>
+
+          {/* Task → Muharrir → Tushuntir → Natija */}
+          {task.status === "explaining" && submission && <ExplainStep key={submission._id} task={task} onDone={() => { refreshLists(); load(); }} />}
+          {task.status !== "explaining" && submission?.explain && <ExplainResult submission={submission} />}
 
           <Card className="p-5 sm:p-6">
             <h2 className="text-sm font-bold text-ink mb-3 flex items-center gap-2">
               <HiOutlineDocumentText className="text-muted" /> Vazifa shartlari
             </h2>
+            {task.demo?.url && (
+              <div className="mb-5">
+                <p className="mb-2 text-[12px] font-semibold text-muted">Natija shunday ko'rinishi kerak</p>
+                <TaskDemoMedia demo={task.demo} />
+              </div>
+            )}
             <TaskText description={task.description} content={task.content} />
           </Card>
 
@@ -243,7 +270,9 @@ export default function TaskDetails() {
               <div>
                 <h3 className="text-sm font-bold text-ink">Tayyormisiz?</h3>
                 <p className="text-xs text-muted mt-1">
-                  Boshlashda rejimni tanlaysiz: erkin (7 kun) yoki taymer bilan ({formatDuration(task.estimatedTime)}) — xuddi texnik suhbatdagidek.
+                  {task.timeLimit
+                    ? `AI'siz rejim: ${formatDuration(task.timeLimit)} taymer darhol boshlanadi. Vaqt tugasa yozgan kodingiz avtomatik yuboriladi.`
+                    : `Boshlashda rejimni tanlaysiz: erkin (7 kun) yoki taymer bilan (${formatDuration(task.estimatedTime)}) — xuddi texnik suhbatdagidek.`}
                 </p>
                 {task.sandbox?.enabled && hasTryDraft(task._id) && (
                   <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">Sinab ko'rganingizdagi kod saqlangan — boshlaganingizda muharrirda ochiladi.</p>
@@ -344,6 +373,18 @@ export default function TaskDetails() {
         open={confirmStart}
         title="Taskni boshlaysizmi?"
         text={
+          task.timeLimit ? (
+            <span className="flex flex-col gap-2 mt-1 text-[13px] text-ink-2 leading-relaxed">
+              <span>
+                Bu task <b className="text-ink">AI'siz rejimda</b> — xuddi texnik suhbatdagidek:
+              </span>
+              <span className="flex flex-col gap-1 pl-1">
+                <span>• Taymer: {formatDuration(task.timeLimit)}, "Boshlash"ni bosgan zahoti ketadi.</span>
+                {!task.allowPaste && <span>• Muharrirga tashqaridan nusxa qo'yib yoki sudrab tashlab bo'lmaydi.</span>}
+                <span>• Vaqt tugasa, yozgan kodingiz avtomatik tekshiruvga yuboriladi.</span>
+              </span>
+            </span>
+          ) : (
           <span className="flex flex-col gap-2 mt-1" role="radiogroup" aria-label="Rejim">
             {([false, true] as const).map((v) => (
               <label
@@ -360,6 +401,7 @@ export default function TaskDetails() {
               </label>
             ))}
           </span>
+          )
         }
         confirmLabel="Boshlash"
         loading={starting}
@@ -444,6 +486,8 @@ function SubmitPanel({ task, submissionId, offset, onDone }: { task: UserTask; s
   const total =
     group && task.dueAt && task.startedAt
       ? Math.max(60, (new Date(task.dueAt).getTime() - new Date(task.startedAt).getTime()) / 1000)
+      : task.timeLimit
+      ? task.timeLimit * 60
       : (task.submission?.timed === false ? Math.max(task.estimatedTime, 7 * 24 * 60) : task.estimatedTime) * 60;
   const pct = total ? Math.min(100, (left / total) * 100) : 0;
   const urgent = left < Math.min(600, total * 0.15);

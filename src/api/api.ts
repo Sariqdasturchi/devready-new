@@ -1,9 +1,9 @@
 import axios, { AxiosError } from "axios";
-<<<<<<< HEAD
-import type { AiHealth,
-=======
-import type { AiHealth, DailyQuestion, HintState, ProgressSummary,
->>>>>>> fbe233d (yangilandi)
+import type {
+  AiHealth,
+  DailyQuestion,
+  HintState,
+  ProgressSummary,
   AdminContest,
   Contest,
   ContestStandings,
@@ -52,6 +52,12 @@ import type { AiHealth, DailyQuestion, HintState, ProgressSummary,
   ReviewMode,
   StaffSubmission,
   StudentGroup,
+  WritingSignals,
+  ExplainState,
+  SubmissionStatus,
+  ChallengeInfo,
+  ChallengeRow,
+  ChallengeAdminStats,
 } from "../types/type";
 
 // VITE_API_URL=https://api.devready.uz/api (productionda .env orqali beriladi)
@@ -60,7 +66,7 @@ const RAW_API_URL = import.meta.env.VITE_API_URL?.trim() || "http://localhost:30
 export const API_URL = (/^https?:\/\//.test(RAW_API_URL) ? RAW_API_URL : `https://${RAW_API_URL}`).replace(/\/$/, "");
 export const API_ORIGIN = API_URL.replace(/\/api$/, "");
 
-const api = axios.create({ baseURL: API_URL });
+const api = axios.create({ baseURL: API_URL, timeout: 30_000 });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
@@ -87,6 +93,7 @@ api.interceptors.response.use(
 export function errorMessage(err: unknown, fallback = "Xatolik yuz berdi. Qaytadan urinib ko'ring") {
   const e = err as AxiosError<{ message?: string }>;
   if (e?.response?.data?.message) return e.response.data.message;
+  if (e?.code === "ECONNABORTED") return "So'rov vaqti tugadi. Internetni tekshirib, qayta urinib ko'ring";
   if (e?.code === "ERR_NETWORK") return "Server bilan aloqa yo'q. Internetni tekshiring";
   return fallback;
 }
@@ -115,7 +122,7 @@ export const authApi = {
   loginVerify: (body: { phone: string; code: string }) =>
     api.post<AuthResponse>("/auth/login/verify", body).then((r) => r.data),
   me: () => data<User>(api.get("/auth/me")),
-  /** Google / GitHub — qaysilari serverda sozlangan */
+  /** Qaysi tashqi kirish usullari serverda sozlangan (hozir faqat Google) */
   oauthProviders: () => data<OAuthProvider[]>(api.get("/auth/oauth/providers")),
   /** Provayderdan qaytgan bir martalik kodni sessiyaga almashtirish */
   oauthExchange: (code: string) =>
@@ -127,7 +134,7 @@ export const authApi = {
     api.post<{ success: boolean; linkToken?: string; alreadyConnected?: boolean }>("/auth/telegram/connect").then((r) => r.data),
 };
 
-export type OAuthProvider = "google" | "github";
+export type OAuthProvider = "google";
 
 export interface RecommendedTask {
   _id: string;
@@ -247,6 +254,9 @@ export const submissionApi = {
       mentorId?: string;
       code?: SandboxCode;
       testResults?: { passed: number; total: number };
+      signals?: WritingSignals;
+      /** Vaqt tugaganda avtomatik yuborish (AI tekshiradi) */
+      auto?: boolean;
     },
   ) => data<Submission>(api.post(`/submissions/${id}/submit`, body)),
   feedbackWindow: (id: string) => data<FeedbackWindow>(api.get(`/submissions/${id}/feedback-window`)),
@@ -255,7 +265,12 @@ export const submissionApi = {
   reassign: (id: string, mentorId: string) => data<Submission>(api.post(`/submissions/${id}/reassign`, { mentorId })),
   /** Keyingi maslahatni ochish (har biri XP ni 10% kamaytiradi) */
   revealHint: (id: string) => data<HintState>(api.post(`/submissions/${id}/hint`)),
-  saveDraft: (id: string, code: SandboxCode) => data<{ savedAt: string }>(api.put(`/submissions/${id}/draft`, { code })),
+  /** "Kodingni tushuntir": savollar va holat */
+  explain: (id: string) => data<{ status: SubmissionStatus; explain: ExplainState | null; serverTime: string }>(api.get(`/submissions/${id}/explain`)),
+  answerExplain: (id: string, answers: string[], signals?: { tabSwitches: number; pasteBlocked: number; typingMs: number }) =>
+    data<{ status: SubmissionStatus; explain: ExplainState }>(api.post(`/submissions/${id}/explain`, { answers, signals })),
+  saveDraft: (id: string, code: SandboxCode, extra?: { signals?: WritingSignals; testResults?: { passed: number; total: number } | null }) =>
+    data<{ savedAt: string }>(api.put(`/submissions/${id}/draft`, { code, ...extra })),
   addDesignImages: (id: string, files: File[]) => {
     const form = new FormData();
     files.forEach((f) => form.append("images", f));
@@ -358,6 +373,16 @@ export const promoApi = {
 
 // ─── HAFTALIK MUSOBAQA ────────────────────────────────────────────────────
 export type ContestPayload = { title: string; description: string; taskId: string; startAt: string; endAt: string; timeLimitMin: number; published: boolean };
+// ─── 14 KUNLIK AI'SIZ CHALLENGE ──────────────────────────────────────────
+export const challengeApi = {
+  info: () => data<ChallengeInfo>(api.get("/challenge")),
+  join: () => data<ChallengeInfo>(api.post("/challenge/join")),
+  leaderboard: (limit = 50) => data<ChallengeRow[]>(api.get("/challenge/leaderboard", { params: { limit } })),
+  waitlist: (body: { name: string; contact: string; source?: string }) => data<{ added: boolean; count: number }>(api.post("/challenge/waitlist", body)),
+  survey: (body: { helpful: string; wouldPay: string; price?: number; hardest?: string; comment?: string }) => data<{ ok: boolean }>(api.post("/challenge/survey", body)),
+  adminStats: () => data<ChallengeAdminStats>(api.get("/challenge/admin/stats")),
+};
+
 export const contestApi = {
   list: () => data<{ current: Contest[]; past: Contest[]; serverTime: string }>(api.get("/contests")),
   get: (id: string) => data<Contest>(api.get(`/contests/${id}`)),

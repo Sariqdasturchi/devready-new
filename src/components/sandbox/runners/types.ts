@@ -2,8 +2,13 @@ import type { Match } from "./compare";
 
 export type CodeLang = "javascript" | "typescript" | "python";
 
-/** Bitta chaqiruv: funksiya(args) → expect. call berilmasa — task.entry */
-export type CodeStep = { call?: string; args?: unknown[]; expect?: unknown; match?: Match };
+/**
+ * Bitta chaqiruv: funksiya(args) → expect. call berilmasa — task.entry.
+ * run — (faqat JS/TS) skript-qadam: talaba kodidagi `uses` nomlari (standart — entry) bilan ishlaydigan funksiya tanasi;
+ * closure, this, event loop kabi JSON bilan tekshirib bo'lmaydigan holatlar uchun. return qiymati expect bilan solishtiriladi,
+ * expect berilmasa — ichidagi assert() yetarli. label — xatoda ko'rinadigan qisqa tavsif.
+ */
+export type CodeStep = { call?: string; args?: unknown[]; expect?: unknown; match?: Match; run?: string; uses?: string[]; label?: string };
 export type CodeCase = { title: string; steps: CodeStep[] };
 
 export type SqlCheck = { title: string; sql: string; expected: unknown[][]; ordered?: boolean };

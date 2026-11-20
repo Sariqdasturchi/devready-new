@@ -35,7 +35,7 @@ export default function MyPoints() {
       <PageHeader title="Ballarim" subtitle="Tajriba ballari (XP), daraja va yo'nalishlar bo'yicha tahlil" />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard label="Jami XP" value={xp.toLocaleString()} icon={<HiOutlineSparkles />} tone="warning" />
+        <StatCard label="Jami XP" value={xp} icon={<HiOutlineSparkles />} tone="warning" />
         <StatCard label="Bajarilgan tasklar" value={s.completedTasks} icon={<HiOutlineCheckCircle />} tone="success" />
         <StatCard label="O'rtacha baho" value={`${s.averageScore}/100`} icon={<HiOutlineChartBar />} tone="violet" />
         <StatCard label="O'rtacha vaqt" value={s.averageTime ? formatDuration(s.averageTime) : "—"} icon={<HiOutlineClock />} tone="info" />

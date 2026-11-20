@@ -13,16 +13,17 @@ export default function Pricing() {
     <main>
       <Seo
         title="Narxlar va tariflar"
-        description="DevReady tariflari: bepul boshlang, Pro va Premium bilan ko'proq task, mentor review va AI kod tahlili oling. Tariflarni solishtiring va o'zingizga mosini tanlang."
+        description="DevReady tariflari: texnik suhbatga tayyorgarlikni bepul boshlang. Premium va Pro bilan ko'proq suhbat taski, mentor review va AI tahlil. Bootcamp narxining bir qismiga."
         jsonLd={breadcrumbs([
           { name: "Bosh sahifa", path: "/" },
           { name: "Narxlar", path: "/pricing" },
         ])}
       />
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-14">
-        <h1 className="text-5xl sm:text-6xl font-extrabold tracking-[-0.045em] leading-[1.02] text-ink max-w-3xl text-balance">Bepul boshlang, o'sganingiz sari oshiring.</h1>
+        <h1 className="text-5xl sm:text-6xl font-extrabold tracking-[-0.045em] leading-[1.02] text-ink max-w-3xl text-balance">Suhbatga tayyorgarlik — kurs narxining bir qismiga.</h1>
         <p className="mt-6 text-lg sm:text-xl text-ink-2 max-w-2xl leading-relaxed">
-          Free tarifda platformani sinab ko'rasiz. Ko'proq task va mentor tekshiruvi kerak bo'lsa — pullik tarifga o'tasiz. Yashirin to'lovlar yo'q, muddat tugagach pul avtomatik yechib olinmaydi.
+          Free tarifda 10 ta suhbat taski va 14 kunlik challenge bepul. Har kuni mashq qilmoqchi bo'lsangiz — Premium, intervyu yaqin bo'lsa — Pro. Yashirin to'lovlar yo'q,
+          muddat tugagach pul avtomatik yechib olinmaydi.
         </p>
       </section>
 

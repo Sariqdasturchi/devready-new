@@ -42,12 +42,16 @@ export default function UserDashboard() {
       <PageHeader
         title={
           <span className="flex items-center gap-2 flex-wrap">
-            Salom, {o.user.fullName.split(" ")[0]}! <Badge tone="success">{o.averageDegree}</Badge>
+            Salom, {o.user.fullName.split(" ")[0]}! <span className="inline-block origin-[70%_70%] animate-[dr-flicker_1.6s_ease-in-out_2]" aria-hidden>👋</span>{" "}
+            <Badge tone="success">{o.averageDegree}</Badge>
           </span>
         }
         subtitle={o.user.direction ? `${o.user.direction} yo'nalishi bo'yicha faolligingiz` : "Yo'nalishingizni tanlang va tasklarni boshlang"}
         actions={
-          <Link to="/dashboard/tasks" className="px-4 py-2.5 rounded-xl bg-brand text-white text-sm font-semibold hover:bg-brand-deep">
+          <Link
+            to="/dashboard/tasks"
+            className="h-10 px-5 inline-flex items-center rounded-full bg-brand text-white text-sm font-semibold hover:bg-brand-deep hover:-translate-y-px shadow-[0_8px_20px_-10px_rgba(37, 99, 235,0.65)] active:scale-[0.97] transition-all duration-200"
+          >
             Tasklarga o'tish
           </Link>
         }
@@ -59,7 +63,7 @@ export default function UserDashboard() {
 
       {/* Umumiy ko'rsatkichlar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard label="Jami XP" value={o.totalScore.toLocaleString()} icon={<HiOutlineSparkles />} tone="warning" hint={`Daraja: ${o.xpLevel}`} />
+        <StatCard label="Jami XP" value={o.totalScore} icon={<HiOutlineSparkles />} tone="warning" hint={`Daraja: ${o.xpLevel}`} />
         <StatCard label="Reyting" value={o.rank ? `#${o.rank}` : "—"} icon={<HiOutlineTrophy />} tone="violet" hint="Umumiy liderboard" />
         <StatCard label="Bajarilgan" value={o.completedTasks} icon={<HiOutlineCheckCircle />} tone="success" hint={`${o.statusCounts.inReview} ta tekshiruvda`} />
         <StatCard label="Streak" value={`${o.streak} kun`} icon={<HiOutlineFire />} tone="danger" hint="Yechim yoki kunlik savol bilan" />

@@ -29,6 +29,7 @@ export type Tone = "neutral" | "info" | "warning" | "success" | "danger" | "viol
 export const STATUS: Record<TaskStatus, { label: string; tone: Tone }> = {
   not_started: { label: "Yangi", tone: "neutral" },
   in_progress: { label: "Bajarilmoqda", tone: "info" },
+  explaining: { label: "Tushuntirish kutilmoqda", tone: "warning" },
   pending: { label: "AI navbatda", tone: "violet" },
   ai_checking: { label: "AI tekshirmoqda", tone: "violet" },
   ai_checked: { label: "AI tekshirdi", tone: "violet" },

@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { HiOutlineClock, HiOutlineCodeBracket, HiOutlinePaintBrush, HiOutlineArrowTopRightOnSquare } from "react-icons/hi2";
+import { HiOutlineClock } from "react-icons/hi2";
 import { errorMessage, taskApi } from "../../api/api";
 import type { Difficulty, Task } from "../../types/type";
 import { DIFFICULTY, TRACKS } from "../../lib/constants";
-import { formatDuration } from "../../lib/format";
+import { formatDuration, taskMinutes } from "../../lib/format";
+import { DifficultyMeter, StackIcon, TaskDemoMedia } from "../../components/task/TaskVisual";
+import { TASK_KINDS, taskKind } from "../../lib/taskKind";
 import { setTryReturn, track, trackVisit } from "../../lib/track";
 import { stackLabel } from "../../components/sandbox/kinds";
-import { ErrorState, Modal, PageLoader, cx } from "../../components/ui";
+import { ErrorState, Modal, PageLoader, Pagination, cx } from "../../components/ui";
 import Seo from "../../components/Seo";
 import { TaskRequirements, TaskText } from "../../components/TaskText";
-import TaskKindTag from "../../components/TaskKindTag";
 
 /**
  * Ochiq tasklar katalogi: ro'yxatdan o'tmasdan ko'rish va kod yoziladigan tasklarni brauzerda sinab ko'rish.
  * Ro'yxatdan o'tish faqat yechimni tekshiruvga yuborishda so'raladi.
  */
+const PAGE_SIZE = 9;
+
 export default function PublicTasks() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -24,6 +27,7 @@ export default function PublicTasks() {
   const [open, setOpen] = useState<Task | null>(null);
   const active = params.get("track") || "";
   const level = (params.get("level") || "") as Difficulty | "";
+  const page = Math.max(1, Number(params.get("page")) || 1);
 
   useEffect(() => {
     trackVisit();
@@ -47,11 +51,24 @@ export default function PublicTasks() {
     [tasks, active, level],
   );
 
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const shown = visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  const goPage = (p: number) => {
+    const next = new URLSearchParams(params);
+    if (p > 1) next.set("page", String(p));
+    else next.delete("page");
+    setParams(next);
+    document.getElementById("katalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const setParam = (key: "track" | "level", v: string) => {
     const next = new URLSearchParams(params);
     if (v) next.set(key, v);
     else next.delete(key);
     next.delete("open");
+    next.delete("page");
     setParams(next, { replace: true });
   };
   const setTrack = (t: string) => setParam("track", t);
@@ -64,20 +81,20 @@ export default function PublicTasks() {
   return (
     <main>
       <Seo
-        title="Amaliy tasklar — ro'yxatdan o'tmasdan sinab ko'ring"
+        title="Suhbat tasklari — ro'yxatdan o'tmasdan sinab ko'ring"
         description="Frontend, Backend (JavaScript, TypeScript, Python), Fullstack va SQL bo'yicha suhbat topshiriqlari. Kod brauzerda ishlaydi va avtomatik testlanadi — hech narsa o'rnatish shart emas."
       />
       <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 pb-10">
         <h1 className="text-[40px] sm:text-6xl font-extrabold tracking-[-0.045em] leading-[1.03] text-ink max-w-3xl text-balance">
-          Ro'yxatdan o'tmasdan sinab ko'ring.
+          Suhbat tasklarini hoziroq sinab ko'ring.
         </h1>
         <p className="mt-5 text-lg text-ink-2 max-w-2xl leading-relaxed">
-          Taskni oching, kod yozing va testlarni ishga tushiring — hammasi brauzerda, hech narsa o'rnatish shart emas. Natija yoqsa, ro'yxatdan o'tib yechimni mentor yoki AI
-          tekshiruviga yuborasiz.
+          Junior intervyularda beriladigan masalalar. Taskni oching, AI'siz kod yozing va testlarni ishga tushiring — hammasi brauzerda. Natija yoqsa, ro'yxatdan o'tib
+          kodingizni tushuntirasiz va mentor yoki AI bahosini olasiz.
         </p>
       </section>
 
-      <section className="max-w-6xl mx-auto px-5 sm:px-8 pb-24">
+      <section id="katalog" className="max-w-6xl mx-auto px-5 sm:px-8 pb-24 scroll-mt-24">
         <div className="flex flex-wrap gap-2 mb-8" role="tablist" aria-label="Yo'nalish">
           {["", ...tracks].map((t) => (
             <button
@@ -118,30 +135,36 @@ export default function PublicTasks() {
         ) : !tasks ? (
           <PageLoader />
         ) : (
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {visible.map((t) => {
-              const diff = DIFFICULTY[t.difficulty] || DIFFICULTY.oson;
+          <>
+          <p className="mb-4 text-[13px] text-muted tabular-nums">
+            {visible.length} ta task{pages > 1 ? ` · ${current}/${pages}-sahifa` : ""}
+          </p>
+          <ul key={`${active}-${level}-${current}`} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {shown.map((t) => {
               const code = !!t.sandbox?.enabled;
               return (
-                <li key={t._id} className="flex flex-col rounded-2xl border border-line bg-surface p-5">
-                  <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                    {t.tags?.includes("Boshlang'ich") && (
-                      <span className="px-2 py-0.5 rounded-md bg-brand-tint text-brand-deep font-semibold">Boshlang'ich</span>
-                    )}
-                    <TaskKindTag tags={t.tags} />
-                    <span className="font-semibold text-ink-2">{t.track}</span>
-                    <span className={`px-2 py-0.5 rounded-md border font-semibold ${diff.className}`}>{diff.label}</span>
-                    <span className="ml-auto text-muted">{t.xp} XP</span>
+                <li key={t._id} className="group flex flex-col gap-4 rounded-[22px] border border-line/80 bg-surface shadow-soft lift p-5">
+                  {t.demo?.url && <TaskDemoMedia demo={t.demo} compact className="-mx-1 -mt-1" />}
+                  <div className="flex items-start gap-3">
+                    <StackIcon task={t} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted truncate">
+                        {t.tags?.includes("Boshlang'ich") ? <span className="text-brand">Boshlang'ich · </span> : taskKind(t.tags) ? <span className="text-brand">{TASK_KINDS[taskKind(t.tags)!]} · </span> : null}
+                        {t.track}
+                      </p>
+                      <h2 className="mt-1 text-[16.5px] font-bold tracking-[-0.015em] text-ink leading-snug group-hover:text-brand transition-colors">{t.title}</h2>
+                    </div>
+                    <span className="shrink-0 inline-flex items-center h-7 px-2.5 rounded-full bg-mist text-[12px] font-bold text-ink-2 tabular-nums">{t.xp} XP</span>
                   </div>
-                  <h2 className="mt-3 text-[17px] font-bold text-ink leading-snug">{t.title}</h2>
-                  <p className="mt-2 text-[14px] text-ink-2 leading-relaxed line-clamp-3">{t.description}</p>
-                  <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted">
-                    {code ? <HiOutlineCodeBracket size={14} /> : t.deliverable === "design" ? <HiOutlinePaintBrush size={14} /> : <HiOutlineArrowTopRightOnSquare size={14} />}
-                    {code ? stackLabel(t.sandbox) : t.deliverable === "design" ? "Figma + maket rasmlari" : "GitHub repozitoriy"}
-                    <span className="mx-1">·</span>
-                    <HiOutlineClock size={14} /> {formatDuration(t.estimatedTime)}
-                  </p>
-                  <div className="mt-5 pt-4 border-t border-line flex gap-2">
+                  <p className="-mt-1 text-[14px] text-ink-2 leading-relaxed line-clamp-3">{t.description}</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted">
+                    <DifficultyMeter difficulty={t.difficulty} />
+                    <span className="inline-flex items-center gap-1">
+                      <HiOutlineClock size={14} /> {formatDuration(taskMinutes(t))}
+                    </span>
+                    <span className="truncate">{code ? stackLabel(t.sandbox) : t.deliverable === "design" ? "Figma + maket" : "GitHub"}</span>
+                  </div>
+                  <div className="mt-auto pt-4 border-t border-line/80 flex gap-2">
                     {code ? (
                       <Link
                         to={`/try/${t._id}`}
@@ -163,6 +186,9 @@ export default function PublicTasks() {
               );
             })}
           </ul>
+          {!visible.length && <p className="py-16 text-center text-muted">Bu filtr bo'yicha task yo'q.</p>}
+          <Pagination page={current} pages={pages} onChange={goPage} className="mt-10" />
+          </>
         )}
       </section>
 
@@ -199,6 +225,7 @@ function TaskBriefView({ id, fallback }: { id: string; fallback: Task }) {
   }, [id]);
   return (
     <div className="flex flex-col gap-4 text-[14px] text-ink-2 leading-relaxed">
+      {task.demo?.url && <TaskDemoMedia demo={task.demo} />}
       <TaskText description={task.description} content={task.content} />
       <TaskRequirements items={task.requirements} className="pt-4 border-t border-line" />
       <p className="text-[13px] text-muted">
